@@ -13,6 +13,17 @@ follows [Semantic Versioning](https://semver.org/).
   two and for GO-2026-7049 (`net/http`) and GO-2026-7038
   (`encoding/json`).
 
+### Fixed
+- A registrar's stale copy of a domain's status no longer shows as the
+  domain's status. When a registrar's `client*` statuses differ from the
+  registry's, plat now reports a `status` conflict, shows the registry's
+  set, and stops crediting the registrar for it. thesystemsdepartment.com
+  showed as on hold (`clientHold`) a day after Verisign lifted the hold,
+  because Name.com's WHOIS still listed it and status differences were
+  never compared. Registrars leaving out `server*` locks, or adding
+  labels of their own, are not treated as disagreement: across 108 live
+  domains the rule fired only on that one.
+
 ### Changed
 - `xn--.com` and similar names with an empty punycode label are now
   rejected by x/net's IDNA check, so the message reads `idna: invalid

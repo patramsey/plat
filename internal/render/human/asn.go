@@ -110,7 +110,7 @@ func writeASNField(b *strings.Builder, th Theme, width int, r model.ASNRecord, f
 	case model.FieldOrgAbusePhone:
 		writeStringField(b, th, width, fd.Label, r.Org.AbusePhone, th.Value, conflicted)
 	case model.FieldASNStatus:
-		writeStatusField(b, th, width, fd.Label, r.Status)
+		writeStatusField(b, th, width, fd.Label, r.Status, conflicted)
 	case model.FieldASNRegistered:
 		writeTimeField(b, th, width, fd.Label, r.Registered, th.Value, conflicted)
 	case model.FieldASNUpdated:

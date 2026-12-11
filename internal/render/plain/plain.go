@@ -303,9 +303,7 @@ func pad(s string, w int) string {
 }
 
 // writeField dispatches one model.FieldOrder entry to the write* helper
-// matching its Record field's type. Status is passed conflicted=false
-// unconditionally -- differing sets are unioned, never flagged -- so it
-// never needs the marker.
+// matching its Record field's type.
 func writeField(rows *[]row, r model.Record, fd model.FieldSpec) {
 	conflicted := hasConflict(r.Conflicts, fd.Key)
 	switch fd.Key {
@@ -324,7 +322,7 @@ func writeField(rows *[]row, r model.Record, fd model.FieldSpec) {
 	case model.FieldRegistrarAbusePhone:
 		stringField(rows, fd.Label, r.Registrar.AbusePhone, conflicted)
 	case model.FieldStatus:
-		listField(rows, fd.Label, r.Status, false)
+		listField(rows, fd.Label, r.Status, conflicted)
 	case model.FieldCreated:
 		timeField(rows, fd.Label, r.Created, conflicted)
 	case model.FieldUpdated:

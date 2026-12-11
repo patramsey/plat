@@ -347,7 +347,7 @@ func writeField(b *strings.Builder, th Theme, width int, r model.Record, fd mode
 	case model.FieldRegistrarAbusePhone:
 		writeStringField(b, th, width, fd.Label, r.Registrar.AbusePhone, th.Value, conflicted)
 	case model.FieldStatus:
-		writeStatusField(b, th, width, fd.Label, r.Status)
+		writeStatusField(b, th, width, fd.Label, r.Status, conflicted)
 	case model.FieldCreated:
 		writeTimeField(b, th, width, fd.Label, r.Created, th.Value, conflicted)
 	case model.FieldUpdated:

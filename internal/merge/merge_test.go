@@ -1,6 +1,7 @@
 package merge
 
 import (
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -1184,5 +1185,140 @@ func TestComparisonKey_URLAndPhoneFormatting(t *testing.T) {
 		if comparisonKey(c.field, c.a) == comparisonKey(c.field, c.b) {
 			t.Errorf("%s: %q and %q compare the same, want different", c.field, c.a, c.b)
 		}
+	}
+}
+
+// statusFixture builds the four sources from per-source status lists, in
+// the order Merge would receive them from collect.
+func statusFixture(registrarRDAP, registryRDAP, registrarWHOIS, registryWHOIS []string) []source.SourceRecord {
+	var out []source.SourceRecord
+	for _, s := range []struct {
+		id model.SourceID
+		st []string
+	}{
+		{model.SourceRegistrarRDAP, registrarRDAP},
+		{model.SourceRegistryRDAP, registryRDAP},
+		{model.SourceRegistrarWHOIS, registrarWHOIS},
+		{model.SourceRegistryWHOIS, registryWHOIS},
+	} {
+		r := sr(s.id, true)
+		r.Status = s.st
+		out = append(out, r)
+	}
+	return out
+}
+
+func statusConflict(rec model.Record) (model.Conflict, bool) {
+	for _, c := range rec.Conflicts {
+		if c.Field == model.FieldStatus {
+			return c, true
+		}
+	}
+	return model.Conflict{}, false
+}
+
+// TestMerge_StatusConflictWhenRegistrarKeepsAClientStatusTheRegistryDropped
+// is thesystemsdepartment.com on 2026-12-10: Verisign removed clientHold
+// at 16:00Z, but Name.com's WHOIS, last updated 23:26Z the day before,
+// still listed it. Registrars set client* statuses at the registry, so
+// the registry is the record of them: its set is the value, and the
+// registrar's stale copy surfaces as a conflict instead of marking a live
+// domain as held.
+func TestMerge_StatusConflictWhenRegistrarKeepsAClientStatusTheRegistryDropped(t *testing.T) {
+	rec := Merge(statusFixture(
+		[]string{"transferProhibited"},
+		[]string{"clientTransferProhibited"},
+		[]string{"clientHold", "clientTransferProhibited"},
+		[]string{"clientTransferProhibited"},
+	))
+
+	if want := []string{"clientTransferProhibited"}; !slices.Equal(rec.Status.Value, want) {
+		t.Errorf("Status.Value = %v, want %v (the registry's set)", rec.Status.Value, want)
+	}
+	if slices.Contains(rec.Status.Sources, model.SourceRegistrarWHOIS) {
+		t.Errorf("Status.Sources = %v; registrar-whois disagreed, so it must not be credited", rec.Status.Sources)
+	}
+	c, ok := statusConflict(rec)
+	if !ok {
+		t.Fatalf("no status conflict; Conflicts = %+v", rec.Conflicts)
+	}
+	want := map[model.SourceID]string{
+		model.SourceRegistryRDAP:   "clientTransferProhibited",
+		model.SourceRegistrarWHOIS: "clientHold, clientTransferProhibited",
+		model.SourceRegistryWHOIS:  "clientTransferProhibited",
+	}
+	if !maps.Equal(c.Values, want) {
+		t.Errorf("conflict values = %v, want %v", c.Values, want)
+	}
+}
+
+// TestMerge_StatusConflictWhenRegistrarMissesAClientStatus is the
+// reverse: a hold the registry has applied that the registrar's copy has
+// not caught up with. The registry's set still wins, so the hold shows.
+func TestMerge_StatusConflictWhenRegistrarMissesAClientStatus(t *testing.T) {
+	rec := Merge(statusFixture(
+		nil,
+		[]string{"clientHold", "clientTransferProhibited"},
+		[]string{"clientTransferProhibited"},
+		nil,
+	))
+
+	if want := []string{"clientHold", "clientTransferProhibited"}; !slices.Equal(rec.Status.Value, want) {
+		t.Errorf("Status.Value = %v, want %v", rec.Status.Value, want)
+	}
+	if _, ok := statusConflict(rec); !ok {
+		t.Errorf("no status conflict; Conflicts = %+v", rec.Conflicts)
+	}
+}
+
+// TestMerge_StatusNoConflictForDifferencesSeenOnHealthyDomains covers the
+// other differences a 108-domain live sample turned up, none of which is a
+// disagreement: registrars that leave out registry-set server* locks
+// (spotify.com, godaddy.com) and a registrar's non-EPP label
+// (apple.com's RegistryLockService).
+func TestMerge_StatusNoConflictForDifferencesSeenOnHealthyDomains(t *testing.T) {
+	tests := map[string][]source.SourceRecord{
+		"spotify.com": statusFixture(
+			[]string{"clientDeleteProhibited", "clientTransferProhibited", "serverDeleteProhibited", "serverTransferProhibited"},
+			[]string{"clientDeleteProhibited", "clientTransferProhibited", "serverDeleteProhibited", "serverTransferProhibited", "serverUpdateProhibited"},
+			[]string{"clientDeleteProhibited", "clientTransferProhibited", "serverDeleteProhibited", "serverTransferProhibited"},
+			[]string{"clientDeleteProhibited", "clientTransferProhibited", "serverDeleteProhibited", "serverTransferProhibited", "serverUpdateProhibited"},
+		),
+		"godaddy.com": statusFixture(
+			nil,
+			[]string{"clientDeleteProhibited", "clientRenewProhibited", "clientTransferProhibited", "clientUpdateProhibited", "serverDeleteProhibited", "serverTransferProhibited", "serverUpdateProhibited"},
+			[]string{"clientDeleteProhibited", "clientRenewProhibited", "clientTransferProhibited", "clientUpdateProhibited"},
+			[]string{"clientDeleteProhibited", "clientRenewProhibited", "clientTransferProhibited", "clientUpdateProhibited", "serverDeleteProhibited", "serverTransferProhibited", "serverUpdateProhibited"},
+		),
+		"apple.com": statusFixture(
+			[]string{"clientDeleteProhibited", "clientTransferProhibited", "clientUpdateProhibited", "serverDeleteProhibited", "serverTransferProhibited", "serverUpdateProhibited"},
+			[]string{"clientDeleteProhibited", "clientTransferProhibited", "clientUpdateProhibited", "serverDeleteProhibited", "serverTransferProhibited", "serverUpdateProhibited"},
+			[]string{"RegistryLockService", "clientDeleteProhibited", "clientTransferProhibited", "clientUpdateProhibited", "serverDeleteProhibited", "serverTransferProhibited", "serverUpdateProhibited"},
+			[]string{"clientDeleteProhibited", "clientTransferProhibited", "clientUpdateProhibited", "serverDeleteProhibited", "serverTransferProhibited", "serverUpdateProhibited"},
+		),
+	}
+	for name, sources := range tests {
+		t.Run(name, func(t *testing.T) {
+			rec := Merge(sources)
+			if c, ok := statusConflict(rec); ok {
+				t.Errorf("unexpected status conflict: %+v", c)
+			}
+			if len(rec.Status.Sources) != 4 && name != "godaddy.com" {
+				t.Errorf("Status.Sources = %v, want all four credited", rec.Status.Sources)
+			}
+		})
+	}
+}
+
+// TestMerge_StatusRegistrarOnlyIsUnchanged: with no registry status to
+// compare against, the registrar's statuses are all there is.
+func TestMerge_StatusRegistrarOnlyIsUnchanged(t *testing.T) {
+	rec := Merge(statusFixture(nil, nil, []string{"clientHold", "clientTransferProhibited"}, nil))
+
+	if want := []string{"clientHold", "clientTransferProhibited"}; !slices.Equal(rec.Status.Value, want) {
+		t.Errorf("Status.Value = %v, want %v", rec.Status.Value, want)
+	}
+	if _, ok := statusConflict(rec); ok {
+		t.Errorf("unexpected status conflict with no registry status to compare")
 	}
 }

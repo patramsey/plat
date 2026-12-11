@@ -97,6 +97,7 @@ Most to least trusted, per field: **registrar RDAP → registry RDAP → registr
 - A redacted value never beats a populated value regardless of source rank.
 - Timestamp disagreements beyond ~24h clock-skew tolerance become a recorded `Conflict`, keeping the highest-precedence value. A date-only value (no time of day) gets 36h, since it names a local day in an unknown zone.
 - Nameserver sets union together; genuinely differing sets (not just case, trailing dot, or Unicode vs punycode) are flagged as conflicts.
+- Domain status unions across sources, except that `client*` statuses are compared registry against registrar: registrars set them at the registry, so the registry's set wins and a registrar's differing copy is a `status` conflict (`clientStatusConflict`). Other set differences are not conflicts -- registrars routinely omit `server*` locks or add labels of their own.
 - Values are compared after normalisation, not verbatim: in `comparisonKey`, the domain by its punycode fold, registrar URLs by host and path, phones by digits; nameservers by their punycode fold in `foldNS`. Each normaliser exists because a sweep found sources disagreeing only in formatting; the displayed value is never changed.
 - Disagreements are never silently dropped — they surface in both human and JSON output.
 
