@@ -6,6 +6,21 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- Updated golang.org/x/net to 0.65.0 for GO-2026-7051 (excessive CPU in
+  IDNA processing) and GO-2026-7052 (HTTP/2 trailers). Release binaries
+  built with Go 1.27.5 also pick up the standard-library fixes for those
+  two and for GO-2026-7049 (`net/http`) and GO-2026-7038
+  (`encoding/json`).
+
+### Changed
+- `xn--.com` and similar names with an empty punycode label are now
+  rejected by x/net's IDNA check, so the message reads `idna: invalid
+  label ""` rather than `domain name contains an empty label`. The exit
+  code is still 2.
+- Updated github.com/charmbracelet/x/ansi to 0.12.0, golang.org/x/term to
+  0.49.0, and x/sys and x/text. Terminal output is unchanged.
+
 ## [0.14.1] - 2026-11-27
 
 Dependency updates and documentation. No change to plat's behaviour or

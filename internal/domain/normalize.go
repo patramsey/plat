@@ -18,11 +18,11 @@ import (
 var ErrSingleLabel = errors.New("single-label input is not a valid domain")
 
 // ErrEmptyLabel is returned when a name contains a zero-length label
-// ("a..com", ".com"). idna.Lookup.ToASCII accepts these without error --
-// and rewrites "xn--.com" to ".com", which the len(labels) < 2 guard then
-// waves through as a two-label name, so plat would look up .com instead of
-// the name it was given. The check therefore has to happen here, after the
-// split, rather than being left to idna.
+// ("a..com", ".com"). idna.Lookup.ToASCII accepts these without error, so
+// the check has to happen here, after the split, rather than being left to
+// idna. Before x/net 0.65 it also rewrote "xn--.com" to ".com", which the
+// len(labels) < 2 guard would wave through as a two-label name; 0.65
+// rejects "xn--" itself, and this check remains the backstop.
 var ErrEmptyLabel = errors.New("domain name contains an empty label")
 
 // ErrReservedIP is returned when input names a reserved, private, or

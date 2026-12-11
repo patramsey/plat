@@ -418,13 +418,23 @@ func TestNormalize_OrdinaryPublicIPsStillAccepted(t *testing.T) {
 }
 
 func TestNormalizeRejectsEmptyLabels(t *testing.T) {
-	for _, input := range []string{"a..com", "xn--.com", ".com", "a...b.com"} {
+	for _, input := range []string{"a..com", ".com", "a...b.com"} {
 		t.Run(input, func(t *testing.T) {
 			got, err := Normalize(input)
 			if !errors.Is(err, ErrEmptyLabel) {
 				t.Fatalf("Normalize(%q) = (%+v, %v), want ErrEmptyLabel", input, got, err)
 			}
 		})
+	}
+}
+
+// TestNormalizeRejectsEmptyPunycodeLabel: "xn--" decodes to an empty
+// label. x/net before 0.65 rewrote "xn--.com" to ".com", which
+// ErrEmptyLabel caught; x/net 0.65 rejects it inside idna instead. Either
+// way it must never become a lookup of .com.
+func TestNormalizeRejectsEmptyPunycodeLabel(t *testing.T) {
+	if got, err := Normalize("xn--.com"); err == nil {
+		t.Fatalf("Normalize(%q) = %+v, want an error", "xn--.com", got)
 	}
 }
 
