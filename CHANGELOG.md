@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-11
+
+Security updates, and a fix for a registrar's stale status showing as
+the domain's. Upgrade if you use the release binaries: v0.14.1's were
+built with Go 1.27.4 and x/net 0.63.0, both affected by the advisories
+below.
+
 ### Security
 - Updated golang.org/x/net to 0.65.0 for GO-2026-7051 (excessive CPU in
   IDNA processing) and GO-2026-7052 (HTTP/2 trailers). Release binaries
@@ -853,7 +860,8 @@ Initial public release.
   Homebrew tap.
 - Man pages and shell completions generated at build time.
 
-[Unreleased]: https://github.com/patramsey/plat/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/patramsey/plat/compare/v0.14.2...HEAD
+[0.14.2]: https://github.com/patramsey/plat/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/patramsey/plat/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/patramsey/plat/compare/v0.13.2...v0.14.0
 [0.13.2]: https://github.com/patramsey/plat/compare/v0.13.1...v0.13.2
