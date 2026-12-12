@@ -1419,3 +1419,33 @@ func TestRenderSources_UnavailableSource(t *testing.T) {
 		t.Errorf("sources block = %q, want the source marked unavailable with its reason", buf.String())
 	}
 }
+
+// TestRender_StatusConflictGetsMarker: status conflicts when a registrar's
+// client* statuses differ from the registry's, and its row is marked like
+// any other conflicted field.
+func TestRender_StatusConflictGetsMarker(t *testing.T) {
+	rec := model.Record{
+		Domain: model.Field[string]{Value: "thesystemsdepartment.com", Sources: []model.SourceID{model.SourceRegistryRDAP}},
+		Status: model.Field[[]string]{Value: []string{"clientTransferProhibited"}, Sources: []model.SourceID{model.SourceRegistryRDAP}},
+		Conflicts: []model.Conflict{{
+			Field: model.FieldStatus,
+			Values: map[model.SourceID]string{
+				model.SourceRegistryRDAP:   "clientTransferProhibited",
+				model.SourceRegistrarWHOIS: "clientHold, clientTransferProhibited",
+			},
+		}},
+	}
+	var buf bytes.Buffer
+	if err := Render(&buf, rec, Options{Theme: NewTheme(false), Width: 100}); err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range strings.Split(buf.String(), "\n") {
+		if strings.Contains(l, "Status:") {
+			if !strings.Contains(l, "⚠") {
+				t.Errorf("conflicted Status row has no ⚠ marker: %q", l)
+			}
+			return
+		}
+	}
+	t.Fatalf("no Status row in:\n%s", buf.String())
+}

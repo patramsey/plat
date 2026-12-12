@@ -114,7 +114,7 @@ func writeIPField(b *strings.Builder, th Theme, width int, r model.IPRecord, fd 
 	case model.FieldOrgAbusePhone:
 		writeStringField(b, th, width, fd.Label, r.Org.AbusePhone, th.Value, conflicted)
 	case model.FieldIPStatus:
-		writeStatusField(b, th, width, fd.Label, r.Status)
+		writeStatusField(b, th, width, fd.Label, r.Status, conflicted)
 	case model.FieldIPRegistered:
 		writeTimeField(b, th, width, fd.Label, r.Registered, th.Value, conflicted)
 	case model.FieldIPUpdated:

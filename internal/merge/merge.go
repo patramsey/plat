@@ -1,6 +1,8 @@
 package merge
 
 import (
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -530,10 +532,12 @@ func sortedKeys(m map[string]bool) []string {
 }
 
 // status unions the (already EPP-normalized by the adapter) status codes
-// across all present sources. Differing status sets are NOT treated as a
-// Conflict — thick vs. thin registries legitimately report different
-// status vocabularies for the same domain, so a set difference here isn't
-// evidence of disagreement the way a differing nameserver or expiry is.
+// across all present sources. Most set differences are not disagreement:
+// registrars often leave out the server* locks a registry sets, and some
+// add labels of their own (apple.com's RegistryLockService). client*
+// statuses are different. A registrar sets them at the registry, so the
+// registry's set is the record and a registrar's copy that differs is
+// stale -- see clientStatusConflict.
 //
 // Some registrar RDAP servers (e.g. GoDaddy) report the bare, ambiguous
 // RDAP vocabulary term (normalizing to e.g. "transferProhibited") instead
@@ -564,6 +568,10 @@ func (m *mergeState) status(present []source.SourceRecord) model.Field[[]string]
 	if len(contributors) == 0 {
 		return model.Field[[]string]{}
 	}
+	if registry, stale := m.clientStatusConflict(present); len(stale) > 0 {
+		order = slices.DeleteFunc(order, func(st string) bool { return isClientStatus(st) && !registry[st] })
+		contributors = slices.DeleteFunc(contributors, func(id model.SourceID) bool { return stale[id] })
+	}
 	// Sorted after dropRedundantBareStatuses rather than before: the drop
 	// step filters purely on membership in seen (client<X>/server<X>
 	// presence), never on position, so sorting before or after it yields
@@ -574,6 +582,74 @@ func (m *mergeState) status(present []source.SourceRecord) model.Field[[]string]
 	result := dropRedundantBareStatuses(order, seen)
 	sort.Strings(result)
 	return model.Field[[]string]{Value: result, Sources: contributors}
+}
+
+func isClientStatus(st string) bool { return strings.HasPrefix(st, "client") }
+
+func isRegistrySource(id model.SourceID) bool {
+	return id == model.SourceRegistryRDAP || id == model.SourceRegistryWHOIS
+}
+
+// clientStatusConflict compares each registrar source's client* statuses
+// with the registry's and records a status Conflict when any differ. It
+// returns the registry's client* set and the registrar sources that
+// disagree with it, so status can take the registry's set as the value
+// and stop crediting a stale copy (thesystemsdepartment.com, 2026-12-10:
+// Name.com's WHOIS still listed a clientHold Verisign had removed).
+//
+// Only client* statuses are compared. A registrar that omits the
+// registry's server* locks, or adds a label of its own, is not
+// disagreeing; a 108-domain live sample found both on healthy domains and
+// a client* difference only on the stale one. A registrar source with no
+// client* status at all (one reporting only the bare RDAP terms) has said
+// nothing to compare, and with no registry status there is nothing to
+// compare against.
+func (m *mergeState) clientStatusConflict(present []source.SourceRecord) (registry map[string]bool, stale map[model.SourceID]bool) {
+	registry = map[string]bool{}
+	registryReported := false
+	for _, s := range present {
+		if isRegistrySource(s.Meta.Source) && len(s.Status) > 0 {
+			registryReported = true
+			for _, st := range s.Status {
+				if isClientStatus(st) {
+					registry[st] = true
+				}
+			}
+		}
+	}
+	if !registryReported {
+		return nil, nil
+	}
+	stale = map[model.SourceID]bool{}
+	values := map[model.SourceID]string{}
+	for _, s := range present {
+		if len(s.Status) == 0 {
+			continue
+		}
+		set := map[string]bool{}
+		for _, st := range s.Status {
+			if isClientStatus(st) {
+				set[st] = true
+			}
+		}
+		if !isRegistrySource(s.Meta.Source) {
+			if len(set) == 0 {
+				continue
+			}
+			if !maps.Equal(set, registry) {
+				stale[s.Meta.Source] = true
+			}
+		}
+		values[s.Meta.Source] = "none"
+		if len(set) > 0 {
+			values[s.Meta.Source] = strings.Join(sortedKeys(set), ", ")
+		}
+	}
+	if len(stale) == 0 {
+		return registry, nil
+	}
+	m.conflicts = append(m.conflicts, model.Conflict{Field: model.FieldStatus, Values: values})
+	return registry, stale
 }
 
 // dropRedundantBareStatuses removes any status in order that is a bare

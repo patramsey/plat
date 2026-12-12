@@ -39,7 +39,7 @@ func writeListField(b *strings.Builder, th Theme, width int, label string, f mod
 	writeStyledListRow(b, th, width, label, f.Value, f.Sources, conflicted)
 }
 
-func writeStatusField(b *strings.Builder, th Theme, width int, label string, f model.Field[[]string]) {
+func writeStatusField(b *strings.Builder, th Theme, width int, label string, f model.Field[[]string], conflicted bool) {
 	if !f.Present() {
 		return
 	}
@@ -47,10 +47,10 @@ func writeStatusField(b *strings.Builder, th Theme, width int, label string, f m
 	for i, s := range f.Value {
 		styled[i] = statusStyle(th, s).Render(s)
 	}
-	// Status never conflicts -- differing sets are unioned, never flagged
-	// (see status()'s own doc comment) -- so this row never needs a
-	// conflict marker.
-	writeStyledListRow(b, th, width, label, styled, f.Sources, false)
+	// Domain status conflicts when a registrar's client* statuses differ
+	// from the registry's (internal/merge's clientStatusConflict); IP and
+	// ASN status never does.
+	writeStyledListRow(b, th, width, label, styled, f.Sources, conflicted)
 }
 
 func writeBoolField(b *strings.Builder, th Theme, width int, label string, f model.Field[bool], conflicted bool) {
