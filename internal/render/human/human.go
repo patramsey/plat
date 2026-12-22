@@ -178,14 +178,11 @@ func Render(w io.Writer, r model.Record, opts Options) error {
 // as buildSummary.
 func QuietSummary(r model.Record) string {
 	var parts []string
-	switch domainVerdict(r.Status.Value) {
-	case verdictCrit:
-		parts = append(parts, "at risk")
-	case verdictGood:
-		parts = append(parts, "locked")
+	if v := VerdictWord(r.Status.Value); v != "" {
+		parts = append(parts, v)
 	}
 	if r.Expires.Present() && r.Expires.Value.Parsed {
-		parts = append(parts, expiryPhrase(time.Until(r.Expires.Value.Time)))
+		parts = append(parts, ExpiryPhrase(time.Until(r.Expires.Value.Time)))
 	}
 	if n := len(r.Conflicts); n > 0 {
 		word := "conflict"
@@ -195,6 +192,18 @@ func QuietSummary(r model.Record) string {
 		parts = append(parts, fmt.Sprintf("%d %s", n, word))
 	}
 	return strings.Join(parts, " · ")
+}
+
+// VerdictWord is the summary's word for a set of statuses: "at risk",
+// "locked", or "" for neither.
+func VerdictWord(statuses []string) string {
+	switch domainVerdict(statuses) {
+	case verdictCrit:
+		return "at risk"
+	case verdictGood:
+		return "locked"
+	}
+	return ""
 }
 
 func buildSummary(th Theme, r model.Record) string {
@@ -293,13 +302,13 @@ func expirySummary(th Theme, f model.Field[model.TimeValue]) string {
 		return ""
 	}
 	style := expiryStyle(th, f.Value)
-	return style.Render(expiryPhrase(time.Until(f.Value.Time)))
+	return style.Render(ExpiryPhrase(time.Until(f.Value.Time)))
 }
 
-// expiryPhrase describes an expiry until away. Whole days truncate toward
+// ExpiryPhrase describes an expiry until away. Whole days truncate toward
 // zero, so the last day on either side is worded separately: "expires in
 // 0 days" was also what a domain that expired this morning said.
-func expiryPhrase(until time.Duration) string {
+func ExpiryPhrase(until time.Duration) string {
 	const day = 24 * time.Hour
 	switch {
 	case until <= -day:

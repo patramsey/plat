@@ -979,7 +979,7 @@ func lookupOneDomain(ctx context.Context, stdout, stderr io.Writer, client *plat
 		if opts.shared != nil {
 			*opts.shared = domainQuietLine(record, q.Name.Unicode) + "\n"
 			if !opts.Quiet {
-				*opts.shared = plain.Share(domainQuietLine(record, q.Name.Unicode), record)
+				*opts.shared = shareDomain(record, q.Name.Unicode)
 			}
 		}
 		return 0
@@ -1188,6 +1188,19 @@ func lookupOutcomeError(code int, sources []model.SourceResult, filtered bool) e
 		}
 	}
 	return fmt.Errorf("lookup inconclusive -- %d of %d sources failed, so non-existence can't be confirmed (checked: %s)", failed, len(usable), checked)
+}
+
+// shareDomain is --copy's text for one domain. The heading uses the name as
+// looked up, since some sources echo it in capitals.
+func shareDomain(record model.Record, name string) string {
+	if v := human.VerdictWord(record.Status.Value); v != "" {
+		name += " · " + v
+	}
+	remaining := ""
+	if e := record.Expires; e.Present() && e.Value.Parsed {
+		remaining = strings.TrimPrefix(human.ExpiryPhrase(time.Until(e.Value.Time)), "expires in ")
+	}
+	return plain.Share(name, record, remaining)
 }
 
 // domainQuietLine is -q's line. name is the queried name, used when no

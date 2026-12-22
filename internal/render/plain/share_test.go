@@ -28,30 +28,36 @@ func TestShare(t *testing.T) {
 			{Field: model.FieldUpdated, Values: map[model.SourceID]string{
 				model.SourceRegistrarRDAP: "2024-08-02T02:17:33Z", model.SourceRegistryRDAP: "2019-09-09T15:39:04Z", model.SourceRegistryWHOIS: "2019-09-09T15:39:04Z",
 			}},
-			// Left out normally, shown because it conflicts.
+			// Neither field is shown, so neither conflict is.
 			{Field: model.FieldRegistrarAbusePhone, Values: map[model.SourceID]string{
 				model.SourceRegistryRDAP: "+1.5551234", model.SourceRegistrarWHOIS: "+1.5559999",
 			}},
 		},
 	}
-	want := `example.com: locked
+	rec.Status = model.Field[[]string]{Value: []string{"clientTransferProhibited", "clientHold", "ok", "quarantine"}, Sources: registry}
+	rec.Conflicts = append(rec.Conflicts, model.Conflict{Field: model.FieldRegistrarName, Values: map[model.SourceID]string{
+		model.SourceRegistryRDAP: "Example Registrar", model.SourceRegistrarWHOIS: "Other Registrar",
+	}})
+	want := `example.com · at risk
 Registrar:    Example Registrar
-Abuse Phone:  +1.5551234
-              but registrar-whois says +1.5559999
-Updated:      2024-08-02
-              but registry-rdap, registry-whois say 2019-09-09
-Expires:      2028-09-14
+              but registrar-whois says Other Registrar
+Status:       clientHold
+              quarantine
+Expires:      2028-09-14 (632 days)
 Nameservers:  ns1.example.com
               ns2.example.com
 `
-	if got := Share("example.com: locked", rec); got != want {
+	if got := Share("example.com · at risk", rec, "632 days"); got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+	if len(rec.Status.Value) != 4 {
+		t.Errorf("Share changed the caller's record: %v", rec.Status.Value)
 	}
 }
 
 func TestShare_StaysWithinShareWidth(t *testing.T) {
 	src := []model.SourceID{model.SourceRegistryRDAP}
-	rec := model.IPRecord{Org: model.OrgInfo{Name: model.Field[string]{Value: strings.Repeat("Réseaux ", 30), Sources: src}}}
+	rec := model.IPRecord{Name: model.Field[string]{Value: strings.Repeat("Réseaux ", 30), Sources: src}}
 	for _, l := range strings.Split(ShareIP("192.0.2.0/24", rec), "\n") {
 		if n := utf8.RuneCountInString(l); n > shareWidth {
 			t.Errorf("%d columns, want at most %d: %q", n, shareWidth, l)

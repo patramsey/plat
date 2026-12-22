@@ -14,29 +14,36 @@ import (
 // edge, which is what makes a pasted table unreadable.
 const shareWidth = 72
 
-// The fields worth pasting into a conversation, in order. Any other field
-// is added only when its sources conflict.
+// The fields worth pasting into a conversation: who holds the thing, since
+// when and until when, and where it points. The heading carries the name
+// and the lock state, or for an IP or ASN the organization. Everything
+// else, conflicts on other fields included, stays in the terminal view.
 var (
 	shareDomainFields = []string{
-		model.FieldRegistrarName, model.FieldRegistrarAbuseEmail, model.FieldStatus, model.FieldCreated,
-		model.FieldUpdated, model.FieldExpires, model.FieldNameservers, model.FieldDNSSEC,
+		model.FieldRegistrarName, model.FieldStatus, model.FieldCreated, model.FieldExpires, model.FieldNameservers,
 	}
-	shareIPFields = []string{
-		model.FieldIPStartAddress, model.FieldIPName, model.FieldOrgName, model.FieldIPCountry,
-		model.FieldOrgAbuseEmail, model.FieldIPRegistered, model.FieldIPUpdated,
-	}
-	shareASNFields = []string{
-		model.FieldASNName, model.FieldOrgName, model.FieldASNCountry,
-		model.FieldOrgAbuseEmail, model.FieldASNRegistered, model.FieldASNUpdated,
-	}
+	shareIPFields  = []string{model.FieldIPStartAddress, model.FieldIPName, model.FieldIPCountry, model.FieldIPRegistered}
+	shareASNFields = []string{model.FieldASNName, model.FieldASNCountry, model.FieldASNRegistered}
 )
 
 // Share renders r for pasting into a chat's code block: a heading, then
 // the main fields with one list item per line, no wider than shareWidth.
-// Sources are named only where they disagree.
-func Share(head string, r model.Record) string {
-	return share(head, model.FieldOrder, shareDomainFields, r.Conflicts, func(rows *[]row, fd model.FieldSpec) { writeField(rows, r, fd) })
+// Sources are named only where they disagree about a field shown.
+// remaining, if not empty, follows the expiry date in parentheses.
+func Share(head string, r model.Record, remaining string) string {
+	r.Status.Value = slices.DeleteFunc(slices.Clone(r.Status.Value), routineStatus)
+	return share(head, model.FieldOrder, shareDomainFields, r.Conflicts, func(rows *[]row, fd model.FieldSpec) {
+		writeField(rows, r, fd)
+		if fd.Key == model.FieldExpires && remaining != "" && len(*rows) > 0 {
+			(*rows)[0].value = shortDate((*rows)[0].value) + " (" + remaining + ")"
+		}
+	})
 }
+
+// routineStatus reports whether st is no news: the heading already says a
+// domain is locked, and "ok" means nothing is set. A status plat does not
+// know is news, since it may be a registry's own word for a hold.
+func routineStatus(st string) bool { return st == "ok" || strings.HasSuffix(st, "Prohibited") }
 
 // ShareIP is Share for an IP network record.
 func ShareIP(head string, r model.IPRecord) string {
@@ -62,10 +69,10 @@ func share(head string, order []model.FieldSpec, include []string, conflicts []m
 	var entries []entry
 	labelCol := 0
 	for _, fd := range order {
-		i := slices.IndexFunc(conflicts, func(c model.Conflict) bool { return c.Field == fd.Key })
-		if i < 0 && !slices.Contains(include, fd.Key) {
+		if !slices.Contains(include, fd.Key) {
 			continue
 		}
+		i := slices.IndexFunc(conflicts, func(c model.Conflict) bool { return c.Field == fd.Key })
 		var rows []row
 		write(&rows, fd)
 		for _, r := range rows {
