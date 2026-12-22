@@ -6,6 +6,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.3] - 2026-12-21
+
+Security and correctness fixes. Upgrade if you run plat in a terminal:
+earlier versions print escape sequences found in WHOIS and RDAP answers.
+
 ### Security
 - Control characters are removed from server text before it reaches a
   record or an error message. A registrar, or anyone on the path of
@@ -890,7 +895,8 @@ Initial public release.
   Homebrew tap.
 - Man pages and shell completions generated at build time.
 
-[Unreleased]: https://github.com/patramsey/plat/compare/v0.14.2...HEAD
+[Unreleased]: https://github.com/patramsey/plat/compare/v0.14.3...HEAD
+[0.14.3]: https://github.com/patramsey/plat/compare/v0.14.2...v0.14.3
 [0.14.2]: https://github.com/patramsey/plat/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/patramsey/plat/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/patramsey/plat/compare/v0.13.2...v0.14.0
