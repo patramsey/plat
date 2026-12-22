@@ -64,3 +64,37 @@ func TestRunLookup_CopyAndWidthUsageErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestRunLookupPool_CopyIPAndASN(t *testing.T) {
+	rir := startFakeWHOISListener(t, func(query string) string {
+		if strings.HasPrefix(query, "AS") {
+			return "ASNumber: 15169\nASName: GOOGLE\nASHandle: AS15169\nOrgName: Google LLC\n"
+		}
+		return "NetRange: 8.8.8.0 - 8.8.8.255\nCIDR: 8.8.8.0/24\nNetName: GOGL\nOrgName: Google LLC\n"
+	})
+	iana := startFakeWHOISListener(t, func(string) string { return "refer: " + rir + "\n" })
+
+	for _, quiet := range []bool{false, true} {
+		var copied string
+		var stdout, stderr bytes.Buffer
+		opts := lookupOptions{
+			whoisDial: fakeWHOIS.Dial, whoisIANAServer: iana, Concurrency: 2, Copy: true, Quiet: quiet,
+			copyText: func(s string) (bool, error) { copied = s; return false, nil },
+		}
+		client := newTestClient(t, bootstrap.NewResolver(nil), opts, nil)
+		if err := runLookupPool(context.Background(), &stdout, &stderr, []string{"8.8.8.8", "AS15169"}, opts, render.FormatPlain, uiConfig{}, client); err != nil {
+			t.Fatal(err)
+		}
+		want := "```\n8.8.8.0/24 · Google LLC\nAS15169 · Google LLC\n```\n"
+		if !quiet {
+			want = "```\n8.8.8.0/24 · Google LLC\nNetwork:       GOGL\nRange:         8.8.8.0 - 8.8.8.255\nOrganization:  Google LLC\n" +
+				"\nAS15169 · Google LLC\nAS Name:       GOOGLE\nOrganization:  Google LLC\n```\n"
+		}
+		if copied != want {
+			t.Errorf("quiet=%v copied:\n%s\nwant:\n%s", quiet, copied, want)
+		}
+		if !strings.Contains(stderr.String(), "if it allows that") {
+			t.Errorf("stderr = %q; an unconfirmed copy must not claim success", stderr.String())
+		}
+	}
+}
