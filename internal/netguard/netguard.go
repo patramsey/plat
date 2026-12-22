@@ -37,12 +37,41 @@ var blocked = []netip.Prefix{
 	netip.MustParsePrefix("192.0.0.0/24"),
 	netip.MustParsePrefix("198.18.0.0/15"),
 	netip.MustParsePrefix("240.0.0.0/4"),
+	netip.MustParsePrefix("::/96"),          // IPv4-compatible, deprecated
+	netip.MustParsePrefix("fec0::/10"),      // site-local, deprecated
+	netip.MustParsePrefix("2001::/32"),      // Teredo, which tunnels to an IPv4 host
+	netip.MustParsePrefix("64:ff9b:1::/48"), // a network's own NAT64 translator (RFC 8215)
 }
 
-// Allowed reports whether a referral may connect to addr. IPv4-mapped
-// IPv6 addresses are judged as the IPv4 address they carry.
-func Allowed(addr netip.Addr) bool {
+var (
+	nat64  = netip.MustParsePrefix("64:ff9b::/96") // RFC 6052
+	sixTo4 = netip.MustParsePrefix("2002::/16")    // RFC 3056
+)
+
+// carriedIPv4 returns the IPv4 address that an IPv4-mapped, NAT64 or 6to4
+// address delivers to, or addr itself. The carried address is judged,
+// rather than the whole range refused, because on an IPv6-only network
+// DNS64 gives every IPv4-only WHOIS server a NAT64 address. A network that
+// translates through a prefix of its own cannot be recognised.
+func carriedIPv4(addr netip.Addr) netip.Addr {
 	addr = addr.Unmap()
+	if !addr.Is6() {
+		return addr
+	}
+	b := addr.As16()
+	switch {
+	case nat64.Contains(addr):
+		return netip.AddrFrom4([4]byte(b[12:16]))
+	case sixTo4.Contains(addr):
+		return netip.AddrFrom4([4]byte(b[2:6]))
+	}
+	return addr
+}
+
+// Allowed reports whether a referral may connect to addr. An IPv6 address
+// that carries an IPv4 one is judged as that IPv4 address.
+func Allowed(addr netip.Addr) bool {
+	addr = carriedIPv4(addr)
 	if !addr.IsValid() || addr.IsUnspecified() || addr.IsLoopback() || addr.IsPrivate() ||
 		addr.IsLinkLocalUnicast() || addr.IsLinkLocalMulticast() ||
 		addr.IsInterfaceLocalMulticast() || addr.IsMulticast() {

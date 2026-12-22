@@ -1,6 +1,7 @@
 package whois
 
 import (
+	"context"
 	"sync"
 	"time"
 
@@ -59,12 +60,17 @@ func NewIANACache() *IANACache {
 // share one attempt rather than stampeding; it is only later names that
 // get a fresh try.
 //
+// The fetch runs under the winning caller's ctx. If that ends mid-fetch,
+// the failure is the winner's own and says nothing about IANA, so a
+// blocked caller whose ctx is still live tries again rather than
+// inheriting someone else's cancellation.
+//
 // resolve also reports how long the caller spent BLOCKED on another
 // caller's in-flight fetch: zero for a cache hit and zero for the caller
 // that ran the fetch itself, and the full wait for one that merely
 // inherited the result. A blocked caller did no network work of its own,
 // so ianaHop credits that time back to its chain budget -- see ianaHop.
-func (c *IANACache) resolve(tld string, query func() Hop) (Hop, time.Duration) {
+func (c *IANACache) resolve(ctx context.Context, tld string, query func() Hop) (Hop, time.Duration) {
 	c.mu.RLock()
 	hop, ok := c.hops[tld]
 	c.mu.RUnlock()
@@ -73,31 +79,42 @@ func (c *IANACache) resolve(tld string, query func() Hop) (Hop, time.Duration) {
 	}
 
 	start := time.Now()
-	// Set inside the closure below, which singleflight runs synchronously
-	// on the winning caller's own goroutine -- so this stays a plain
-	// local read/written by one goroutine, never shared.
-	var ranFetch bool
-	v, _, _ := c.group.Do(tld, func() (any, error) {
-		c.mu.RLock()
-		hop, ok := c.hops[tld]
-		c.mu.RUnlock()
-		if ok {
-			return hop, nil
-		}
+	for {
+		// Set inside the closure below, which singleflight runs
+		// synchronously on the winning caller's own goroutine -- so this
+		// stays a plain local read/written by one goroutine, never shared.
+		var ranFetch bool
+		v, _, _ := c.group.Do(tld, func() (any, error) {
+			c.mu.RLock()
+			hop, ok := c.hops[tld]
+			c.mu.RUnlock()
+			if ok {
+				return fetchResult{hop: hop}, nil
+			}
 
-		ranFetch = true
-		h := query()
+			ranFetch = true
+			h := query()
 
-		if h.Err == nil {
-			c.mu.Lock()
-			c.hops[tld] = h
-			c.mu.Unlock()
+			if h.Err == nil {
+				c.mu.Lock()
+				c.hops[tld] = h
+				c.mu.Unlock()
+			}
+			return fetchResult{hop: h, abandoned: h.Err != nil && ctx.Err() != nil}, nil
+		})
+		res := v.(fetchResult) //nolint:errcheck // the Do closure above never returns an error
+		if ranFetch {
+			return res.hop, 0
 		}
-		return h, nil
-	})
-	hop = v.(Hop) //nolint:errcheck // the Do closure above never returns an error
-	if ranFetch {
-		return hop, 0
+		if !res.abandoned || ctx.Err() != nil {
+			return res.hop, time.Since(start)
+		}
 	}
-	return hop, time.Since(start)
+}
+
+// fetchResult is what one fetch shares with the callers blocked on it.
+// abandoned means it failed because the fetching caller's ctx ended.
+type fetchResult struct {
+	hop       Hop
+	abandoned bool
 }

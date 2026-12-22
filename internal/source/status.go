@@ -56,6 +56,10 @@ var canonicalEPPStatus = map[string]string{
 	"active": "ok",
 }
 
+// IsEPPStatus reports whether st, already normalized, is a status defined
+// by RFC 5731 or RFC 3915 rather than a server's own label.
+func IsEPPStatus(st string) bool { return canonicalEPPStatus[strings.ToLower(st)] == st && st != "" }
+
 // NormalizeEPPStatus canonicalizes a domain status string from either RDAP
 // (space-separated, e.g. Verisign's "client transfer prohibited") or WHOIS
 // (already camelCase, e.g. "clientTransferProhibited") into one camelCase

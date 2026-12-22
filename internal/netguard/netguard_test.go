@@ -37,6 +37,14 @@ func TestAllowed(t *testing.T) {
 		{"::ffff:127.0.0.1", false}, // IPv4-mapped loopback
 		{"::ffff:10.0.0.5", false},
 		{"::ffff:8.8.8.8", true},
+		{"64:ff9b::a9fe:a9fe", false},  // NAT64 of 169.254.169.254
+		{"64:ff9b::c000:203b", true},   // NAT64 of 192.0.32.59, whois.iana.org
+		{"64:ff9b:1::808:808", false},  // a network's own translator
+		{"2002:7f00:1::1", false},      // 6to4 of 127.0.0.1
+		{"2002:808:808::1", true},      // 6to4 of 8.8.8.8
+		{"::7f00:1", false},            // IPv4-compatible loopback
+		{"fec0::1", false},             // site-local
+		{"2001:0:4136:e378::1", false}, // Teredo
 	}
 	for _, tt := range tests {
 		if got := Allowed(netip.MustParseAddr(tt.addr)); got != tt.want {

@@ -1322,3 +1322,20 @@ func TestMerge_StatusRegistrarOnlyIsUnchanged(t *testing.T) {
 		t.Errorf("unexpected status conflict with no registry status to compare")
 	}
 }
+
+// TestMerge_StatusConflictCoversEveryEPPStatus: a hold or deletion state
+// only a registrar still lists is as stale as a clientHold.
+func TestMerge_StatusConflictCoversEveryEPPStatus(t *testing.T) {
+	for _, st := range []string{"serverHold", "pendingDelete", "redemptionPeriod", "autoRenewPeriod"} {
+		t.Run(st, func(t *testing.T) {
+			live := []string{"clientTransferProhibited"}
+			rec := Merge(statusFixture(nil, live, []string{"clientTransferProhibited", st}, live))
+			if !slices.Equal(rec.Status.Value, live) {
+				t.Errorf("Status.Value = %v, want %v", rec.Status.Value, live)
+			}
+			if _, ok := statusConflict(rec); !ok {
+				t.Error("no status conflict")
+			}
+		})
+	}
+}

@@ -97,7 +97,7 @@ Most to least trusted, per field: **registrar RDAP → registry RDAP → registr
 - A redacted value never beats a populated value regardless of source rank.
 - Timestamp disagreements beyond ~24h clock-skew tolerance become a recorded `Conflict`, keeping the highest-precedence value. A date-only value (no time of day) gets 36h, since it names a local day in an unknown zone.
 - Nameserver sets union together; genuinely differing sets (not just case, trailing dot, or Unicode vs punycode) are flagged as conflicts.
-- Domain status unions across sources, except that `client*` statuses are compared registry against registrar: registrars set them at the registry, so the registry's set wins and a registrar's differing copy is a `status` conflict (`clientStatusConflict`). Other set differences are not conflicts -- registrars routinely omit `server*` locks or add labels of their own.
+- Domain status unions across sources, except that an EPP status is state the registry holds: one that only a registrar lists, or a `client*` set that differs, is a `status` conflict and the registry's set wins (`statusConflict`). A registrar omitting `server*` locks or adding a label of its own is not a conflict.
 - Values are compared after normalisation, not verbatim: in `comparisonKey`, the domain by its punycode fold, registrar URLs by host and path, phones by digits; nameservers by their punycode fold in `foldNS`. Each normaliser exists because a sweep found sources disagreeing only in formatting; the displayed value is never changed.
 - Disagreements are never silently dropped — they surface in both human and JSON output.
 
@@ -109,6 +109,10 @@ Most to least trusted, per field: **registrar RDAP → registry RDAP → registr
 - **RDAP client**: `Accept: application/rdap+json`, follow redirects, distinguish 404 (not found) from network errors, handle 429 + `Retry-After` with one polite retry (only if the wait fits the deadline). Prefer hand-rolling (~300 lines, RFC 9083 structs) over `github.com/openrdap/rdap` to avoid its cache/bootstrap opinions.
 - **RDAP shapes seen in the wild**: the gTLD profile nests the abuse contact inside the registrar entity (ARIN: inside the registrant); RIPE gives maintainers the `registrant` role (prefer the entity whose vCard `kind` is `org`); AFRINIC puts the org handle in `name`. Twelve servers (`rdap.nic.cat`, `.eus`, `.scot`, …) offer only RSA key exchange — the default client retries once with those suites after a TLS handshake failure and remembers the host; a caller's own `http.Client` never gets the fallback.
 - Reject single-label input, reject private/reserved TLDs (.internal, .local) with a friendly error, handle trailing dots and `xn--` input.
+
+### Untrusted text
+
+Every string in a source record is server text, and may carry terminal escapes. `source.CleanAll` strips control characters at the end of each `collect.Collect*`, so records and `Meta.Err` are clean for every renderer and library user; `Raw` stays exact. Text that reaches a terminal by another path (a `--diff` snapshot, a `--file` name) must go through `source.Clean` or `CleanText` too.
 
 ### Exit codes
 

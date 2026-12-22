@@ -1,6 +1,7 @@
 package whois
 
 import (
+	"context"
 	"errors"
 	"sync"
 	"sync/atomic"
@@ -19,8 +20,8 @@ func TestIANACache_CachesAfterFirstResolve(t *testing.T) {
 		return Hop{Server: "whois.verisign-grs.com"}
 	}
 
-	first, _ := c.resolve("com", query)
-	second, _ := c.resolve("com", query)
+	first, _ := c.resolve(context.Background(), "com", query)
+	second, _ := c.resolve(context.Background(), "com", query)
 
 	if calls != 1 {
 		t.Errorf("query called %d times, want 1 -- the second resolve should have hit the cache", calls)
@@ -35,8 +36,8 @@ func TestIANACache_CachesAfterFirstResolve(t *testing.T) {
 // for a .org lookup.
 func TestIANACache_DifferentTLDsResolveIndependently(t *testing.T) {
 	c := NewIANACache()
-	com, _ := c.resolve("com", func() Hop { return Hop{Server: "whois.verisign-grs.com"} })
-	org, _ := c.resolve("org", func() Hop { return Hop{Server: "whois.pir.org"} })
+	com, _ := c.resolve(context.Background(), "com", func() Hop { return Hop{Server: "whois.verisign-grs.com"} })
+	org, _ := c.resolve(context.Background(), "org", func() Hop { return Hop{Server: "whois.pir.org"} })
 
 	if com.Server == org.Server {
 		t.Fatalf("com and org resolved to the same server %q -- cache is not keyed per tld", com.Server)
@@ -72,7 +73,7 @@ func TestIANACache_SingleFlightsConcurrentSameTLD(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			results[i], _ = c.resolve("com", query)
+			results[i], _ = c.resolve(context.Background(), "com", query)
 		}(i)
 	}
 
@@ -109,8 +110,8 @@ func TestIANACache_DoesNotCacheFailures(t *testing.T) {
 		return Hop{Err: sentinel}
 	}
 
-	first, _ := c.resolve("net", query)
-	second, _ := c.resolve("net", query)
+	first, _ := c.resolve(context.Background(), "net", query)
+	second, _ := c.resolve(context.Background(), "net", query)
 
 	if calls != 2 {
 		t.Errorf("query called %d times, want 2 -- a failed hop must not be cached, so the next name retries", calls)
@@ -120,8 +121,8 @@ func TestIANACache_DoesNotCacheFailures(t *testing.T) {
 	}
 
 	// And a later success still populates the cache normally.
-	c.resolve("net", func() Hop { return Hop{Server: "whois.verisign-grs.com"} }) //nolint:errcheck // return value is asserted via the next resolve
-	hop, _ := c.resolve("net", func() Hop {
+	c.resolve(context.Background(), "net", func() Hop { return Hop{Server: "whois.verisign-grs.com"} }) //nolint:errcheck // return value is asserted via the next resolve
+	hop, _ := c.resolve(context.Background(), "net", func() Hop {
 		t.Error("resolve queried again after a successful hop was cached")
 		return Hop{}
 	})
@@ -147,7 +148,7 @@ func TestIANACache_ReportsBlockedTimeOnlyForInheritedFetches(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		_, winnerBlocked = c.resolve("com", func() Hop {
+		_, winnerBlocked = c.resolve(context.Background(), "com", func() Hop {
 			close(started)
 			<-release
 			return Hop{Server: "whois.verisign-grs.com"}
@@ -163,7 +164,7 @@ func TestIANACache_ReportsBlockedTimeOnlyForInheritedFetches(t *testing.T) {
 		time.Sleep(held)
 		close(release)
 	}()
-	hop, blocked := c.resolve("com", func() Hop {
+	hop, blocked := c.resolve(context.Background(), "com", func() Hop {
 		t.Error("the inheriting caller ran its own fetch")
 		return Hop{}
 	})
@@ -177,5 +178,30 @@ func TestIANACache_ReportsBlockedTimeOnlyForInheritedFetches(t *testing.T) {
 	}
 	if winnerBlocked != 0 {
 		t.Errorf("fetching caller reported blocked=%v, want 0 -- it spent that time on the wire, not waiting", winnerBlocked)
+	}
+}
+
+// TestIANACache_WaiterSurvivesWinnersCancellation: one lookup's cancelled
+// context must not fail another lookup of the same TLD.
+func TestIANACache_WaiterSurvivesWinnersCancellation(t *testing.T) {
+	c := NewIANACache()
+	ctx, cancel := context.WithCancel(context.Background())
+	started := make(chan struct{})
+	go c.resolve(ctx, "com", func() Hop {
+		close(started)
+		<-ctx.Done()
+		return Hop{Err: ctx.Err()}
+	})
+	<-started
+
+	got := make(chan Hop, 1)
+	go func() {
+		h, _ := c.resolve(context.Background(), "com", func() Hop { return Hop{Server: "fresh"} })
+		got <- h
+	}()
+	time.Sleep(50 * time.Millisecond) // let the second caller block on the first
+	cancel()
+	if h := <-got; h.Err != nil || h.Server != "fresh" {
+		t.Errorf("waiter got %+v, want its own fetch", h)
 	}
 }

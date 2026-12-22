@@ -534,10 +534,9 @@ func sortedKeys(m map[string]bool) []string {
 // status unions the (already EPP-normalized by the adapter) status codes
 // across all present sources. Most set differences are not disagreement:
 // registrars often leave out the server* locks a registry sets, and some
-// add labels of their own (apple.com's RegistryLockService). client*
-// statuses are different. A registrar sets them at the registry, so the
-// registry's set is the record and a registrar's copy that differs is
-// stale -- see clientStatusConflict.
+// add labels of their own (apple.com's RegistryLockService). But an EPP
+// status is state the registry holds, so one that only a registrar lists
+// is a stale copy -- see statusConflict.
 //
 // Some registrar RDAP servers (e.g. GoDaddy) report the bare, ambiguous
 // RDAP vocabulary term (normalizing to e.g. "transferProhibited") instead
@@ -568,8 +567,8 @@ func (m *mergeState) status(present []source.SourceRecord) model.Field[[]string]
 	if len(contributors) == 0 {
 		return model.Field[[]string]{}
 	}
-	if registry, stale := m.clientStatusConflict(present); len(stale) > 0 {
-		order = slices.DeleteFunc(order, func(st string) bool { return isClientStatus(st) && !registry[st] })
+	if registry, stale := m.statusConflict(present); len(stale) > 0 {
+		order = slices.DeleteFunc(order, func(st string) bool { return isRegistryStatus(st) && !registry[st] })
 		contributors = slices.DeleteFunc(contributors, func(id model.SourceID) bool { return stale[id] })
 	}
 	// Sorted after dropRedundantBareStatuses rather than before: the drop
@@ -590,66 +589,89 @@ func isRegistrySource(id model.SourceID) bool {
 	return id == model.SourceRegistryRDAP || id == model.SourceRegistryWHOIS
 }
 
-// clientStatusConflict compares each registrar source's client* statuses
-// with the registry's and records a status Conflict when any differ. It
-// returns the registry's client* set and the registrar sources that
-// disagree with it, so status can take the registry's set as the value
-// and stop crediting a stale copy (thesystemsdepartment.com, 2026-12-10:
-// Name.com's WHOIS still listed a clientHold Verisign had removed).
+// isRegistryStatus reports whether st is an EPP status, which exists only
+// as state held at the registry. "ok" is left out: it means "nothing else
+// is set", and registrars print it alongside other statuses.
+func isRegistryStatus(st string) bool { return st != "ok" && source.IsEPPStatus(st) }
+
+// statusConflict compares each registrar source's EPP statuses with the
+// registry's and records a status Conflict when a registrar disagrees. It
+// returns the registry's set and the registrar sources that disagree, so
+// status can take the registry's set as the value and stop crediting a
+// stale copy (thesystemsdepartment.com, 2026-12-10: Name.com's WHOIS still
+// listed a clientHold Verisign had removed).
 //
-// Only client* statuses are compared. A registrar that omits the
-// registry's server* locks, or adds a label of its own, is not
-// disagreeing; a 108-domain live sample found both on healthy domains and
-// a client* difference only on the stale one. A registrar source with no
-// client* status at all (one reporting only the bare RDAP terms) has said
-// nothing to compare, and with no registry status there is nothing to
-// compare against.
-func (m *mergeState) clientStatusConflict(present []source.SourceRecord) (registry map[string]bool, stale map[model.SourceID]bool) {
+// A registrar disagrees when it lists an EPP status the registry does not
+// have -- a serverHold or pendingDelete as much as a clientHold -- or when
+// it lists some client* statuses but not all the registry has. Leaving out
+// the registry's own statuses is not disagreement, since registrars often
+// print only those they set, and nor is a label of their own; a 108-domain
+// live sample found both on healthy domains. With no registry status there
+// is nothing to compare against.
+func (m *mergeState) statusConflict(present []source.SourceRecord) (registry map[string]bool, stale map[model.SourceID]bool) {
+	sets := map[model.SourceID]map[string]bool{}
 	registry = map[string]bool{}
 	registryReported := false
-	for _, s := range present {
-		if isRegistrySource(s.Meta.Source) && len(s.Status) > 0 {
-			registryReported = true
-			for _, st := range s.Status {
-				if isClientStatus(st) {
-					registry[st] = true
-				}
-			}
-		}
-	}
-	if !registryReported {
-		return nil, nil
-	}
-	stale = map[model.SourceID]bool{}
-	values := map[model.SourceID]string{}
 	for _, s := range present {
 		if len(s.Status) == 0 {
 			continue
 		}
 		set := map[string]bool{}
 		for _, st := range s.Status {
-			if isClientStatus(st) {
+			if isRegistryStatus(st) {
 				set[st] = true
 			}
 		}
-		if !isRegistrySource(s.Meta.Source) {
-			if len(set) == 0 {
-				continue
-			}
-			if !maps.Equal(set, registry) {
-				stale[s.Meta.Source] = true
-			}
+		sets[s.Meta.Source] = set
+		if isRegistrySource(s.Meta.Source) {
+			registryReported = true
+			maps.Copy(registry, set)
 		}
-		values[s.Meta.Source] = "none"
-		if len(set) > 0 {
-			values[s.Meta.Source] = strings.Join(sortedKeys(set), ", ")
+	}
+	if !registryReported {
+		return nil, nil
+	}
+
+	stale = map[model.SourceID]bool{}
+	for id, set := range sets {
+		if !isRegistrySource(id) && registrarDisagrees(set, registry) {
+			stale[id] = true
 		}
 	}
 	if len(stale) == 0 {
 		return registry, nil
 	}
+
+	values := map[model.SourceID]string{}
+	for id, set := range sets {
+		switch {
+		case len(set) > 0:
+			values[id] = strings.Join(sortedKeys(set), ", ")
+		case isRegistrySource(id):
+			values[id] = "none"
+		}
+	}
 	m.conflicts = append(m.conflicts, model.Conflict{Field: model.FieldStatus, Values: values})
 	return registry, stale
+}
+
+func registrarDisagrees(registrar, registry map[string]bool) bool {
+	hasClient := false
+	for st := range registrar {
+		if !registry[st] {
+			return true
+		}
+		hasClient = hasClient || isClientStatus(st)
+	}
+	if !hasClient {
+		return false
+	}
+	for st := range registry {
+		if isClientStatus(st) && !registrar[st] {
+			return true
+		}
+	}
+	return false
 }
 
 // dropRedundantBareStatuses removes any status in order that is a bare

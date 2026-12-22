@@ -7,6 +7,7 @@ import (
 	"io"
 	"strconv"
 
+	"github.com/patramsey/plat/internal/source"
 	"github.com/patramsey/plat/model"
 )
 
@@ -90,6 +91,7 @@ func Decode(r io.Reader) (Snapshot, error) {
 		if err := json.Unmarshal(raw, &v); err != nil {
 			return Snapshot{}, fmt.Errorf("reading domain snapshot: %w", err)
 		}
+		source.Clean(&v)
 		s.domain = &v
 		if v.Domain != nil {
 			s.Name = v.Domain.Value
@@ -99,6 +101,7 @@ func Decode(r io.Reader) (Snapshot, error) {
 		if err := json.Unmarshal(raw, &v); err != nil {
 			return Snapshot{}, fmt.Errorf("reading ip snapshot: %w", err)
 		}
+		source.Clean(&v)
 		s.ip = &v
 		// RIPE, APNIC and AFRINIC IPv4 WHOIS records carry neither a CIDR
 		// nor a handle, which left Name empty -- an empty record identity
@@ -133,6 +136,7 @@ func Decode(r io.Reader) (Snapshot, error) {
 		if err := json.Unmarshal(raw, &v); err != nil {
 			return Snapshot{}, fmt.Errorf("reading asn snapshot: %w", err)
 		}
+		source.Clean(&v)
 		s.asn = &v
 		if v.Handle != nil {
 			s.Name = v.Handle.Value

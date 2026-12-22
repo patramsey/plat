@@ -185,12 +185,7 @@ func QuietSummary(r model.Record) string {
 		parts = append(parts, "locked")
 	}
 	if r.Expires.Present() && r.Expires.Value.Parsed {
-		days := int(time.Until(r.Expires.Value.Time).Hours() / 24)
-		if days < 0 {
-			parts = append(parts, fmt.Sprintf("expired %d days ago", -days))
-		} else {
-			parts = append(parts, fmt.Sprintf("expires in %d days", days))
-		}
+		parts = append(parts, expiryPhrase(time.Until(r.Expires.Value.Time)))
 	}
 	if n := len(r.Conflicts); n > 0 {
 		word := "conflict"
@@ -298,11 +293,23 @@ func expirySummary(th Theme, f model.Field[model.TimeValue]) string {
 		return ""
 	}
 	style := expiryStyle(th, f.Value)
-	days := int(time.Until(f.Value.Time).Hours() / 24)
-	if days < 0 {
-		return style.Render(fmt.Sprintf("expired %d days ago", -days))
+	return style.Render(expiryPhrase(time.Until(f.Value.Time)))
+}
+
+// expiryPhrase describes an expiry until away. Whole days truncate toward
+// zero, so the last day on either side is worded separately: "expires in
+// 0 days" was also what a domain that expired this morning said.
+func expiryPhrase(until time.Duration) string {
+	const day = 24 * time.Hour
+	switch {
+	case until <= -day:
+		return fmt.Sprintf("expired %d days ago", -until/day)
+	case until <= 0:
+		return "expired less than a day ago"
+	case until < day:
+		return "expires in less than a day"
 	}
-	return style.Render(fmt.Sprintf("expires in %d days", days))
+	return fmt.Sprintf("expires in %d days", until/day)
 }
 
 // RenderSources writes just the styled per-source diagnostic block (latency

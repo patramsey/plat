@@ -45,7 +45,7 @@ func CollectIP(ctx context.Context, addr netip.Addr, baseURL, whoisIANAServer st
 	out := make([]source.IPSourceRecord, 0, len(rdapOut)+len(whoisOut))
 	out = append(out, rdapOut...)
 	out = append(out, whoisOut...)
-	return out
+	return source.CleanAll(out)
 }
 
 func collectIPRDAP(ctx context.Context, addr netip.Addr, baseURL string, opts Options) []source.IPSourceRecord {
