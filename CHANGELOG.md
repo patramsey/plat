@@ -6,6 +6,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-22
+
+Adds output made for pasting into a chat. Existing output is unchanged.
+
 ### Added
 - `--copy` also puts the result on the clipboard as a code block for
   Slack and other chats: just the registrar, status, dates and
@@ -937,7 +941,8 @@ Initial public release.
   Homebrew tap.
 - Man pages and shell completions generated at build time.
 
-[Unreleased]: https://github.com/patramsey/plat/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/patramsey/plat/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/patramsey/plat/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/patramsey/plat/compare/v0.14.3...v0.15.0
 [0.14.3]: https://github.com/patramsey/plat/compare/v0.14.2...v0.14.3
 [0.14.2]: https://github.com/patramsey/plat/compare/v0.14.1...v0.14.2

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Shipped and released — latest tag `v0.15.0`. 17 packages, released via
+Shipped and released — latest tag `v0.16.0`. 20 packages, released via
 goreleaser (binaries, checksums, Homebrew tap).
 
 plat is both a CLI and a **published Go library**. Two packages are public
@@ -63,6 +63,7 @@ internal/
     human/                # lipgloss-styled TTY output
     plain/                # no-frills text for pipes
     machine/              # JSON / NDJSON encoders
+  clipboard/             # --copy: OS clipboard command, or OSC 52 via the terminal
   spinner/               # animated progress indicator for long-running lookups
 testdata/                # golden files: recorded RDAP JSON + WHOIS blobs
                          #   plus api-surface.txt, the root package's pinned surface
