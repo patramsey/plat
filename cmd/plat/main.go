@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -1057,7 +1058,7 @@ func lookupOneIP(ctx context.Context, stdout, stderr io.Writer, client *plat.Cli
 		if opts.shared != nil {
 			*opts.shared = ipQuietSummary(record) + "\n"
 			if !opts.Quiet {
-				*opts.shared = plain.ShareIP(ipQuietSummary(record), record)
+				*opts.shared = plain.ShareIP(cmp.Or(record.CIDR.Value, q.Input), record)
 			}
 		}
 		return 0
@@ -1110,7 +1111,7 @@ func lookupOneASN(ctx context.Context, stdout, stderr io.Writer, client *plat.Cl
 		if opts.shared != nil {
 			*opts.shared = asnQuietSummary(record) + "\n"
 			if !opts.Quiet {
-				*opts.shared = plain.ShareASN(asnQuietSummary(record), record)
+				*opts.shared = plain.ShareASN(cmp.Or(record.Handle.Value, q.Input), record)
 			}
 		}
 		return 0
@@ -1193,14 +1194,11 @@ func lookupOutcomeError(code int, sources []model.SourceResult, filtered bool) e
 // shareDomain is --copy's text for one domain. The heading uses the name as
 // looked up, since some sources echo it in capitals.
 func shareDomain(record model.Record, name string) string {
-	if v := human.VerdictWord(record.Status.Value); v != "" {
-		name += " · " + v
-	}
 	remaining := ""
 	if e := record.Expires; e.Present() && e.Value.Parsed {
 		remaining = strings.TrimPrefix(human.ExpiryPhrase(time.Until(e.Value.Time)), "expires in ")
 	}
-	return plain.Share(name, record, remaining)
+	return plain.Share(name, record, human.VerdictWord(record.Status.Value), remaining)
 }
 
 // domainQuietLine is -q's line. name is the queried name, used when no

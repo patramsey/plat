@@ -8,10 +8,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 - `--copy` also puts the result on the clipboard as a code block for
-  Slack and other chats: just the registrar, dates and nameservers (for
-  an IP or ASN, the name, range, country and date), at most 72 columns,
-  one list item per line. A status is shown when it is more than a
-  routine lock. With `-q` it copies the one-line summaries. It uses
+  Slack and other chats: just the registrar, status, dates and
+  nameservers (for an IP or ASN, the name, range, organization, country
+  and date), at most 72 columns, one list item per line. Routine locks
+  are shown as `locked`. With `-q` it copies the one-line summaries. It uses
   pbcopy, clip, wl-copy, xclip or xsel, or asks the terminal (OSC 52)
   over SSH.
 - `--width N` lays human and plain output out in N columns, whatever the

@@ -87,8 +87,8 @@ func TestRunLookupPool_CopyIPAndASN(t *testing.T) {
 		}
 		want := "```\n8.8.8.0/24 · Google LLC\nAS15169 · Google LLC\n```\n"
 		if !quiet {
-			want = "```\n8.8.8.0/24 · Google LLC\nNetwork:  GOGL\nRange:    8.8.8.0 - 8.8.8.255\n" +
-				"\nAS15169 · Google LLC\nAS Name:  GOOGLE\n```\n"
+			want = "```\n8.8.8.0/24\nNetwork:       GOGL\nRange:         8.8.8.0 - 8.8.8.255\nOrganization:  Google LLC\n" +
+				"\nAS15169\nAS Name:       GOOGLE\nOrganization:  Google LLC\n```\n"
 		}
 		if copied != want {
 			t.Errorf("quiet=%v copied:\n%s\nwant:\n%s", quiet, copied, want)

@@ -15,23 +15,27 @@ import (
 const shareWidth = 72
 
 // The fields worth pasting into a conversation: who holds the thing, since
-// when and until when, and where it points. The heading carries the name
-// and the lock state, or for an IP or ASN the organization. Everything
+// when and until when, and where it points. The heading is the name alone:
+// anything after it would sit out of line with the values below. Everything
 // else, conflicts on other fields included, stays in the terminal view.
 var (
 	shareDomainFields = []string{
 		model.FieldRegistrarName, model.FieldStatus, model.FieldCreated, model.FieldExpires, model.FieldNameservers,
 	}
-	shareIPFields  = []string{model.FieldIPStartAddress, model.FieldIPName, model.FieldIPCountry, model.FieldIPRegistered}
-	shareASNFields = []string{model.FieldASNName, model.FieldASNCountry, model.FieldASNRegistered}
+	shareIPFields  = []string{model.FieldIPStartAddress, model.FieldIPName, model.FieldOrgName, model.FieldIPCountry, model.FieldIPRegistered}
+	shareASNFields = []string{model.FieldASNName, model.FieldOrgName, model.FieldASNCountry, model.FieldASNRegistered}
 )
 
 // Share renders r for pasting into a chat's code block: a heading, then
 // the main fields with one list item per line, no wider than shareWidth.
 // Sources are named only where they disagree about a field shown.
-// remaining, if not empty, follows the expiry date in parentheses.
-func Share(head string, r model.Record, remaining string) string {
+// verdict, if not empty, stands in for the routine statuses. remaining, if
+// not empty, follows the expiry date in parentheses.
+func Share(head string, r model.Record, verdict, remaining string) string {
 	r.Status.Value = slices.DeleteFunc(slices.Clone(r.Status.Value), routineStatus)
+	if verdict != "" {
+		r.Status.Value = slices.Insert(r.Status.Value, 0, verdict)
+	}
 	return share(head, model.FieldOrder, shareDomainFields, r.Conflicts, func(rows *[]row, fd model.FieldSpec) {
 		writeField(rows, r, fd)
 		if fd.Key == model.FieldExpires && remaining != "" && len(*rows) > 0 {
@@ -40,7 +44,7 @@ func Share(head string, r model.Record, remaining string) string {
 	})
 }
 
-// routineStatus reports whether st is no news: the heading already says a
+// routineStatus reports whether st is no news: the verdict already says a
 // domain is locked, and "ok" means nothing is set. A status plat does not
 // know is news, since it may be a registry's own word for a hold.
 func routineStatus(st string) bool { return st == "ok" || strings.HasSuffix(st, "Prohibited") }

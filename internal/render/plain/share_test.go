@@ -38,16 +38,17 @@ func TestShare(t *testing.T) {
 	rec.Conflicts = append(rec.Conflicts, model.Conflict{Field: model.FieldRegistrarName, Values: map[model.SourceID]string{
 		model.SourceRegistryRDAP: "Example Registrar", model.SourceRegistrarWHOIS: "Other Registrar",
 	}})
-	want := `example.com · at risk
+	want := `example.com
 Registrar:    Example Registrar
               but registrar-whois says Other Registrar
-Status:       clientHold
+Status:       at risk
+              clientHold
               quarantine
 Expires:      2028-09-14 (632 days)
 Nameservers:  ns1.example.com
               ns2.example.com
 `
-	if got := Share("example.com · at risk", rec, "632 days"); got != want {
+	if got := Share("example.com", rec, "at risk", "632 days"); got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 	if len(rec.Status.Value) != 4 {
