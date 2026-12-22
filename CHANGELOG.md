@@ -11,10 +11,18 @@ follows [Semantic Versioning](https://semver.org/).
   Slack and other chats: just the registrar, dates and nameservers (for
   an IP or ASN, the name, range, country and date), at most 72 columns,
   one list item per line. A status is shown when it is more than a
-  routine lock. With `-q` it copies the one-line summaries. It uses pbcopy, clip, wl-copy, xclip
-  or xsel, or asks the terminal (OSC 52) over SSH.
+  routine lock. With `-q` it copies the one-line summaries. It uses
+  pbcopy, clip, wl-copy, xclip or xsel, or asks the terminal (OSC 52)
+  over SSH.
 - `--width N` lays human and plain output out in N columns, whatever the
   terminal's width, including through a pipe.
+
+## [0.15.0] - 2026-12-21
+
+Fixes DNSSEC, which was reported as `false` for most signed domains, and
+lets the registry's answer win for the facts it holds. `dnssec`,
+`updated` and `nameservers` can differ from what 0.14 reported, so the
+first `--diff` against an older snapshot may list them.
 
 ### Fixed
 - DNSSEC was reported as `false` for most signed domains. gTLD registries
@@ -929,7 +937,8 @@ Initial public release.
   Homebrew tap.
 - Man pages and shell completions generated at build time.
 
-[Unreleased]: https://github.com/patramsey/plat/compare/v0.14.3...HEAD
+[Unreleased]: https://github.com/patramsey/plat/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/patramsey/plat/compare/v0.14.3...v0.15.0
 [0.14.3]: https://github.com/patramsey/plat/compare/v0.14.2...v0.14.3
 [0.14.2]: https://github.com/patramsey/plat/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/patramsey/plat/compare/v0.14.0...v0.14.1
