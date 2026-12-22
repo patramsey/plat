@@ -173,6 +173,7 @@ type row struct {
 	value string
 	items []string
 	src   string
+	agree []model.SourceID // the sources src names
 }
 
 // minValueWidth floors how narrow the value column can get, so a very
@@ -342,7 +343,7 @@ func stringField(rows *[]row, label string, f model.Field[string], conflicted bo
 	if !f.Present() {
 		return
 	}
-	*rows = append(*rows, row{label: label, value: f.Value, src: sourcesCol(f.Sources, conflicted)})
+	*rows = append(*rows, row{label: label, value: f.Value, src: sourcesCol(f.Sources, conflicted), agree: f.Sources})
 }
 
 func listField(rows *[]row, label string, f model.Field[[]string], conflicted bool) {
@@ -358,6 +359,7 @@ func listField(rows *[]row, label string, f model.Field[[]string], conflicted bo
 		value: strings.Join(f.Value, " · "),
 		items: f.Value,
 		src:   sourcesCol(f.Sources, conflicted),
+		agree: f.Sources,
 	})
 }
 
@@ -369,7 +371,7 @@ func boolField(rows *[]row, label string, f model.Field[bool], conflicted bool) 
 	if f.Value {
 		val = "true"
 	}
-	*rows = append(*rows, row{label: label, value: val, src: sourcesCol(f.Sources, conflicted)})
+	*rows = append(*rows, row{label: label, value: val, src: sourcesCol(f.Sources, conflicted), agree: f.Sources})
 }
 
 func timeField(rows *[]row, label string, f model.Field[model.TimeValue], conflicted bool) {
@@ -377,10 +379,10 @@ func timeField(rows *[]row, label string, f model.Field[model.TimeValue], confli
 		return
 	}
 	if f.Value.Parsed {
-		*rows = append(*rows, row{label: label, value: f.Value.Time.UTC().Format(time.RFC3339), src: sourcesCol(f.Sources, conflicted)})
+		*rows = append(*rows, row{label: label, value: f.Value.Time.UTC().Format(time.RFC3339), src: sourcesCol(f.Sources, conflicted), agree: f.Sources})
 		return
 	}
-	*rows = append(*rows, row{label: label, value: f.Value.Raw + " (unparsed)", src: sourcesCol(f.Sources, conflicted)})
+	*rows = append(*rows, row{label: label, value: f.Value.Raw + " (unparsed)", src: sourcesCol(f.Sources, conflicted), agree: f.Sources})
 }
 
 // hasConflict reports whether field appears in conflicts.

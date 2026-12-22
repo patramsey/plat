@@ -1457,8 +1457,8 @@ func TestExpiryPhrase(t *testing.T) {
 		-5 * time.Hour:  "expired less than a day ago",
 		-49 * time.Hour: "expired 2 days ago",
 	} {
-		if got := expiryPhrase(until); got != want {
-			t.Errorf("expiryPhrase(%v) = %q, want %q", until, got, want)
+		if got := ExpiryPhrase(until); got != want {
+			t.Errorf("ExpiryPhrase(%v) = %q, want %q", until, got, want)
 		}
 	}
 }

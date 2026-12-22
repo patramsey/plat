@@ -6,6 +6,17 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `--copy` also puts the result on the clipboard as a code block for
+  Slack and other chats: just the registrar, status, dates and
+  nameservers (for an IP or ASN, the name, range, organization, country
+  and date), at most 72 columns, one list item per line. Routine locks
+  are shown as `locked`. With `-q` it copies the one-line summaries. It uses
+  pbcopy, clip, wl-copy, xclip or xsel, or asks the terminal (OSC 52)
+  over SSH.
+- `--width N` lays human and plain output out in N columns, whatever the
+  terminal's width, including through a pipe.
+
 ## [0.15.0] - 2026-12-21
 
 Fixes DNSSEC, which was reported as `false` for most signed domains, and

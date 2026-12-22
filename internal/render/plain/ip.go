@@ -120,7 +120,7 @@ func rangeField(rows *[]row, label string, start, end model.Field[string], confl
 	default:
 		return
 	}
-	*rows = append(*rows, row{label: label, value: value, src: sourcesCol(sources, conflicted)})
+	*rows = append(*rows, row{label: label, value: value, src: sourcesCol(sources, conflicted), agree: sources})
 }
 
 // unionSourceIDs returns the sources appearing in a or b, deduplicated,
