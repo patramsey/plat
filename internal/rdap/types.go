@@ -32,6 +32,22 @@ type DomainResponse struct {
 	// run for the TLD at all — see internal/collect's registrar-WHOIS
 	// port43 fallback.
 	Port43 string `json:"port43"`
+	// SecureDNS is held raw so that a malformed one cannot fail the whole
+	// document; read it through DelegationSigned.
+	SecureDNS json.RawMessage `json:"secureDNS"`
+}
+
+// DelegationSigned reports whether the registry publishes a DS record for
+// the domain, or nil if the response does not say. The sibling zoneSigned
+// is about the parent zone, not this domain.
+func (d DomainResponse) DelegationSigned() *bool {
+	var s struct {
+		DelegationSigned *bool `json:"delegationSigned"`
+	}
+	if json.Unmarshal(d.SecureDNS, &s) != nil {
+		return nil
+	}
+	return s.DelegationSigned
 }
 
 // Event is a single RDAP domain lifecycle event.

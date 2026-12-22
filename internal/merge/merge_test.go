@@ -493,8 +493,8 @@ func TestMerge_DNSSECConflict(t *testing.T) {
 
 	rec := Merge([]source.SourceRecord{registryRDAP, registrarRDAP})
 
-	if !rec.DNSSEC.Value {
-		t.Errorf("DNSSEC.Value = %v, want true (registrar-rdap should win over registry-rdap)", rec.DNSSEC.Value)
+	if rec.DNSSEC.Value {
+		t.Errorf("DNSSEC.Value = %v, want false (the registry publishes the DS record, so it wins)", rec.DNSSEC.Value)
 	}
 	if len(rec.Conflicts) != 1 || rec.Conflicts[0].Field != model.FieldDNSSEC {
 		t.Fatalf("Conflicts = %+v, want exactly one dnssec conflict", rec.Conflicts)
@@ -1335,6 +1335,60 @@ func TestMerge_StatusConflictCoversEveryEPPStatus(t *testing.T) {
 			}
 			if _, ok := statusConflict(rec); !ok {
 				t.Error("no status conflict")
+			}
+		})
+	}
+}
+
+// TestMerge_NameserversFollowTheRegistry: after a move, a registrar's old
+// set is a conflict, not extra nameservers.
+func TestMerge_NameserversFollowTheRegistry(t *testing.T) {
+	moved, old := []string{"ns1.new.example", "ns2.new.example"}, []string{"ns1.old.example", "ns2.old.example"}
+	in := statusFixture(nil, nil, nil, nil)
+	in[0].Nameservers, in[1].Nameservers, in[2].Nameservers, in[3].Nameservers = old, moved, moved, moved
+
+	rec := Merge(in)
+	if !slices.Equal(rec.Nameservers.Value, moved) {
+		t.Errorf("Value = %v, want %v", rec.Nameservers.Value, moved)
+	}
+	if len(rec.Nameservers.Sources) != 3 || slices.Contains(rec.Nameservers.Sources, model.SourceRegistrarRDAP) {
+		t.Errorf("Sources = %v, want all but registrar-rdap", rec.Nameservers.Sources)
+	}
+	if len(rec.Conflicts) != 1 || rec.Conflicts[0].Field != model.FieldNameservers {
+		t.Errorf("Conflicts = %+v, want one on nameservers", rec.Conflicts)
+	}
+
+	// With nothing from the registry, the registrar's are all there is.
+	in[1].Nameservers, in[2].Nameservers, in[3].Nameservers = nil, nil, nil
+	if rec := Merge(in); !slices.Equal(rec.Nameservers.Value, old) {
+		t.Errorf("registrar only: Value = %v, want %v", rec.Nameservers.Value, old)
+	}
+}
+
+func TestMerge_UpdatedIsTheMostRecent(t *testing.T) {
+	at := func(raw, layout string) model.TimeValue {
+		ts, err := time.Parse(layout, raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return model.TimeValue{Time: ts, Raw: raw, Parsed: true}
+	}
+	tests := map[string]struct {
+		registrar, registry model.TimeValue
+		want                string
+	}{
+		// thesystemsdepartment.com: 17h apart, so inside the skew.
+		"registry later":              {at("2026-12-09T23:26:15Z", time.RFC3339), at("2026-12-10T16:00:50Z", time.RFC3339), "2026-12-10T16:00:50Z"},
+		"registrar later":             {at("2024-08-02T02:17:33Z", time.RFC3339), at("2019-09-09T15:39:04Z", time.RFC3339), "2024-08-02T02:17:33Z"},
+		"bare date keeps time of day": {at("2026-12-10T16:00:50Z", time.RFC3339), at("2026-12-11", time.DateOnly), "2026-12-10T16:00:50Z"},
+		"unparsed loses":              {model.TimeValue{Raw: "garbage"}, at("2026-12-10T16:00:50Z", time.RFC3339), "2026-12-10T16:00:50Z"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			a, b := sr(model.SourceRegistrarRDAP, true), sr(model.SourceRegistryRDAP, true)
+			a.Updated, b.Updated = tt.registrar, tt.registry
+			if got := Merge([]source.SourceRecord{a, b}).Updated.Value.Raw; got != tt.want {
+				t.Errorf("Updated = %q, want %q", got, tt.want)
 			}
 		})
 	}

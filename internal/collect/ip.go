@@ -37,7 +37,7 @@ func CollectIP(ctx context.Context, addr netip.Addr, baseURL, whoisIANAServer st
 	}
 	if needWHOIS {
 		wg.Go(func() {
-			whoisOut = collectIPWHOIS(ctx, addr, whoisIANAServer, opts)
+			whoisOut = collectIPWHOIS(ctx, addr, baseURL, whoisIANAServer, opts)
 		})
 	}
 	wg.Wait()
@@ -72,7 +72,7 @@ func collectIPRDAP(ctx context.Context, addr netip.Addr, baseURL string, opts Op
 	return []source.IPSourceRecord{fromIPRDAP(meta, resp)}
 }
 
-func collectIPWHOIS(ctx context.Context, addr netip.Addr, whoisIANAServer string, opts Options) []source.IPSourceRecord {
+func collectIPWHOIS(ctx context.Context, addr netip.Addr, rdapBase, whoisIANAServer string, opts Options) []source.IPSourceRecord {
 	timeout := opts.Timeout
 	if timeout <= 0 {
 		timeout = 5 * time.Second // matches whois.Client.timeout()'s own default
@@ -82,6 +82,11 @@ func collectIPWHOIS(ctx context.Context, addr netip.Addr, whoisIANAServer string
 	// wait must not be charged against the same budget as the actual
 	// network hops.
 	whoisClient := &whois.Client{Timeout: timeout, ChainTimeout: timeout, IANAServer: whoisIANAServer, Limiter: opts.Limiter, Dial: opts.Dial}
+	// The bootstrap data already names the RIR. A caller's own IANA server
+	// is still asked, since it may route somewhere private.
+	if whoisIANAServer == "" {
+		whoisClient.RIRServer = whois.RIRServerFor(rdapBase)
+	}
 	result, _ := whoisClient.LookupIP(ctx, addr)
 	return fromIPWHOIS(result)
 }
