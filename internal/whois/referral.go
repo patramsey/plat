@@ -72,6 +72,32 @@ func (c *Client) ianaHop(ctx context.Context, tld string) Hop {
 	return hop
 }
 
+// routeTLD finds tld's registry WHOIS server: IANA's answer or, when IANA
+// cannot be reached, plat's snapshot of it (fromSnapshot true). The
+// snapshot holds only TLDs with no RDAP, whose lookups would otherwise
+// fail outright whenever whois.iana.org did. For those the IANA hop gets
+// half the usual time, so that a silent IANA leaves some for the registry.
+// A caller's own IANAServer is never bypassed.
+func (c *Client) routeTLD(ctx context.Context, tld string) (hop Hop, fromSnapshot bool) {
+	server, ok := ianaSnapshot()[tld]
+	if !ok || c.IANAServer != "" {
+		return c.ianaHop(ctx, tld), false
+	}
+	hurried := *c
+	hurried.Timeout = c.timeout() / 2
+	hop = hurried.ianaHop(ctx, tld)
+	if hop.Err == nil || ctx.Err() != nil {
+		return hop, false
+	}
+	return knownRoute(server), true
+}
+
+// knownRoute stands in for the IANA hop when the server is known without
+// asking, keeping Hops[0] the routing hop that callers skip.
+func knownRoute(server string) Hop {
+	return Hop{Fields: parse.Fields{Refer: server}}
+}
+
 // QueryServer performs a single WHOIS query against server for name, with
 // no IANA/registry referral chasing — for a caller that already knows
 // which server to query directly (e.g. a registrar WHOIS server
@@ -104,17 +130,16 @@ func (c *Client) Lookup(ctx context.Context, name domain.Name) (*Result, error) 
 	// regardless of the queried TLD's own template dialect (e.g. brackets
 	// for .jp). Parse it with the default/kv template, not name.TLD, or
 	// the refer: line can go unmatched and truncate the referral chain.
-	ianaHop := c.ianaHop(ctx, name.TLD)
+	ianaHop, fromFallback := c.routeTLD(ctx, name.TLD)
 	result.Hops = append(result.Hops, ianaHop)
 
 	registry := ianaHop.Fields.Refer
-	fromFallback := false
 	if ianaHop.Err == nil && registry == "" {
 		registry, fromFallback = registryFallback[name.TLD], true
 	}
 
 	if ianaHop.Err == nil && registry != "" {
-		// registryFallback is plat's own table; a refer: line is a
+		// Both fallbacks are plat's own tables; a refer: line is a
 		// referral, checked like any other server an answer names.
 		queryRegistry := func(ctx context.Context, server string) Hop {
 			return c.hop(ctx, server, name.Punycode, name.TLD)
@@ -163,6 +188,15 @@ func (c *Client) LookupIP(ctx context.Context, addr netip.Addr) (*Result, error)
 	ctx = c.beginChain(ctx)
 	q := addr.String()
 	result := &Result{Domain: q}
+
+	if c.RIRServer != "" {
+		rirHop := c.ipHop(ctx, c.RIRServer, q)
+		result.Hops = []Hop{knownRoute(c.RIRServer), rirHop}
+		if rirHop.Err != nil {
+			return result, fmt.Errorf("whois: all hops failed for %s", q)
+		}
+		return result, nil
+	}
 
 	ianaHop := c.ipHop(ctx, c.ianaServer(), q)
 	result.Hops = append(result.Hops, ianaHop)
@@ -213,6 +247,15 @@ func (c *Client) LookupASN(ctx context.Context, asn uint32) (*Result, error) {
 	ctx = c.beginChain(ctx)
 	q := "AS" + strconv.FormatUint(uint64(asn), 10)
 	result := &Result{Domain: q}
+
+	if c.RIRServer != "" {
+		rirHop := c.asnHop(ctx, c.RIRServer, q)
+		result.Hops = []Hop{knownRoute(c.RIRServer), rirHop}
+		if rirHop.Err != nil {
+			return result, fmt.Errorf("whois: all hops failed for %s", q)
+		}
+		return result, nil
+	}
 
 	ianaHop := c.asnHop(ctx, c.ianaServer(), q)
 	result.Hops = append(result.Hops, ianaHop)

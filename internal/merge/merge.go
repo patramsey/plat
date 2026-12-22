@@ -338,10 +338,14 @@ func timeCandidates(present []source.SourceRecord, get func(source.SourceRecord)
 // becomes the earliest *parsed* candidate instead of the precedence
 // winner. Showing more runway than actually exists is the riskier failure
 // mode for an expiration date -- a surprise lapse -- so when sources
-// disagree, expires conservatively assumes the sooner date. Every other
-// field keeps the precedence winner even when it conflicts, since there's
-// no equivalent "safer" direction for e.g. a registrar name or a creation
-// date; an earlier Created or Updated isn't more trustworthy, just older.
+// disagree, expires conservatively assumes the sooner date.
+//
+// Updated is the other: it always takes the most recent date, conflict or
+// not. It says when the domain last changed, so a source with a later
+// date has seen a change the others have not (thesystemsdepartment.com:
+// the registry changed 17 hours after the registrar's copy, inside the
+// skew, and the older date was shown). Created keeps the precedence
+// winner, having no better direction.
 //
 // Sources only includes candidates within skew of the (possibly
 // overridden) winner -- matching scalar()'s convention that Sources means
@@ -396,6 +400,10 @@ func (m *mergeState) timestamp(field string, cands []timeCandidate) model.Field[
 		}
 	}
 
+	if field == model.FieldUpdated {
+		winner = mostRecent(winner, parsed)
+	}
+
 	f := model.Field[model.TimeValue]{Value: winner.TimeValue}
 	for _, c := range cands {
 		if c.Raw == "" {
@@ -407,6 +415,25 @@ func (m *mergeState) timestamp(field string, cands []timeCandidate) model.Field[
 		f.Sources = append(f.Sources, c.Source)
 	}
 	return f
+}
+
+// mostRecent returns the latest of parsed, or winner when none is later. A
+// bare date within dateOnlySkew of the best so far does not replace it:
+// its midnight may only look later, and it would drop the time of day.
+func mostRecent(winner *timeCandidate, parsed []timeCandidate) *timeCandidate {
+	best := winner
+	for i := range parsed {
+		c := &parsed[i]
+		if !best.Parsed {
+			best = c
+			continue
+		}
+		if !c.Time.After(best.Time) || (!strings.Contains(c.Raw, ":") && withinSkew(c.TimeValue, best.TimeValue)) {
+			continue
+		}
+		best = c
+	}
+	return best
 }
 
 func normalizeNS(ns string) string {
@@ -425,26 +452,24 @@ func foldNS(ns string) string {
 	return n
 }
 
-// nameservers computes the union of normalized nameserver names across all
-// present sources. A Conflict is recorded if two present sources' sets
-// (after normalization) are unequal — the merged value stays the union
-// either way, since a nameserver a lower-precedence source didn't mention
-// isn't necessarily wrong, just possibly stale or incomplete there.
+// nameservers returns the registry's nameservers when a registry source
+// lists any, and otherwise the union of what the registrar sources list. A
+// domain's delegation is what the registry publishes in the zone, so a
+// registrar copy that differs is stale or not yet applied; showing the
+// union listed servers the domain no longer used after a move. A Conflict
+// is recorded if any two sources' sets differ (after normalization).
 //
-// Sources lists only the sources whose own (normalized) set exactly equals
-// the merged union — matching scalar()'s convention that a field's Sources
-// badge means "sources that agree with the displayed value", not merely
-// "sources that contributed something". A source reporting a strict subset
-// (e.g. a registry lagging behind a recent NS change) disagrees with the
-// union and is surfaced only via the Conflict entry, never counted as
-// agreeing. If no single source's set equals the full union (a genuine
-// three-way fork with no complete picture anywhere), Sources is left empty
-// rather than falsely crediting every contributor with full agreement --
-// the renderers key showing the row on len(Value) rather than Present(),
-// specifically to keep this case from making the row (not just its badge)
-// disappear.
+// Sources lists only the sources whose own set equals the value -- as in
+// scalar(), the badge means "agrees with the displayed value". If the
+// registry's two sources differ from each other the value is their union,
+// which may match no source at all; Sources is then empty, and the
+// renderers key showing the row on len(Value) rather than Present() so the
+// row does not disappear.
 func (m *mergeState) nameservers(present []source.SourceRecord) model.Field[[]string] {
-	unionSeen := map[string]bool{}
+	fromRegistry := slices.ContainsFunc(present, func(s source.SourceRecord) bool {
+		return isRegistrySource(s.Meta.Source) && len(s.Nameservers) > 0
+	})
+	value := map[string]bool{}
 	display := map[string]string{} // folded name -> first-seen spelling
 	var order []string
 	var sourceOrder []model.SourceID
@@ -459,9 +484,11 @@ func (m *mergeState) nameservers(present []source.SourceRecord) model.Field[[]st
 		for _, ns := range s.Nameservers {
 			n := foldNS(ns)
 			set[n] = true
-			if !unionSeen[n] {
-				unionSeen[n] = true
+			if _, ok := display[n]; !ok {
 				display[n] = normalizeNS(ns)
+			}
+			if !value[n] && (!fromRegistry || isRegistrySource(s.Meta.Source)) {
+				value[n] = true
 				order = append(order, n)
 			}
 		}
@@ -490,7 +517,7 @@ func (m *mergeState) nameservers(present []source.SourceRecord) model.Field[[]st
 
 	var agreeing []model.SourceID
 	for _, src := range sourceOrder {
-		if setsEqual(sourceSets[src], unionSeen) {
+		if setsEqual(sourceSets[src], value) {
 			agreeing = append(agreeing, src)
 		}
 	}
@@ -693,15 +720,19 @@ func dropRedundantBareStatuses(order []string, seen map[string]bool) []string {
 	return out
 }
 
-// dnssec picks the first present source that expressed an opinion
-// (DNSSEC != nil), by precedence. Present-and-differing sources are
-// treated as a Conflict, same as any other scalar.
+// dnssec prefers a registry source: a domain is signed when the registry
+// publishes its DS record, so the registry is the authority. Otherwise it
+// picks the first source with an opinion (DNSSEC != nil), by precedence.
+// Sources that differ are a Conflict, same as any other scalar.
 func (m *mergeState) dnssec(present []source.SourceRecord) model.Field[bool] {
 	var winner *source.SourceRecord
 	for i := range present {
-		if present[i].DNSSEC != nil {
-			winner = &present[i]
-			break
+		s := &present[i]
+		if s.DNSSEC == nil {
+			continue
+		}
+		if winner == nil || (isRegistrySource(s.Meta.Source) && !isRegistrySource(winner.Meta.Source)) {
+			winner = s
 		}
 	}
 	if winner == nil {

@@ -136,8 +136,7 @@ func fromHop(src model.SourceID, hop whois.Hop) source.SourceRecord {
 		sr.Registrar.AbusePhone = v
 	}
 	if v, ok := firstUnmapped(f.Unmapped, "dnssec"); ok {
-		signed := strings.EqualFold(strings.TrimSpace(v), "signed")
-		sr.DNSSEC = &signed
+		sr.DNSSEC = parseDNSSEC(v)
 	}
 
 	return sr
@@ -167,4 +166,20 @@ func unreadableReason(raw string) string {
 func parsedAnything(f parse.Fields) bool {
 	return f.Domain != "" || f.Registrar != "" || len(f.Nameservers) > 0 || len(f.Statuses) > 0 ||
 		f.Created.Raw != "" || f.Updated.Raw != "" || f.Expires.Raw != ""
+}
+
+// parseDNSSEC reads a WHOIS "DNSSEC:" value, or returns nil for wording it
+// does not know: guessing "unsigned" is a wrong answer, not a missing one.
+// gTLD registries write "signedDelegation" for a signed domain, which plat
+// read as unsigned until 0.15.0.
+func parseDNSSEC(v string) *bool {
+	var signed bool
+	switch strings.ToLower(strings.Join(strings.Fields(v), "")) {
+	case "signed", "signeddelegation", "yes", "active", "true":
+		signed = true
+	case "unsigned", "unsigneddelegation", "no", "inactive", "false":
+	default:
+		return nil
+	}
+	return &signed
 }

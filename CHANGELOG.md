@@ -6,6 +6,30 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- DNSSEC was reported as `false` for most signed domains. gTLD registries
+  write `signedDelegation`, which plat read as unsigned, and RDAP's
+  `secureDNS` was never read. Checked against DNS for 127 live domains:
+  16 wrong answers before, none now. Wording plat does not know is left
+  out rather than reported as unsigned.
+- Nameservers are the registry's when it lists any. A registrar's
+  out-of-date copy used to be merged in, so a domain that had moved showed
+  old and new servers together. It is still reported as a conflict.
+- `updated` is the most recent date any source gives. The registrar's was
+  shown even when the registry had recorded a later change.
+- DNSSEC prefers the registry, which publishes the DS record.
+- When whois.iana.org cannot be reached, plat uses a built-in list of
+  WHOIS servers for the 160 TLDs that have one and no RDAP. Lookups of
+  those (.de, .ch, .cn, .jp and others) failed outright.
+
+### Changed
+- A bulk run writes each record as soon as the ones before it are done,
+  still in input order. It used to write nothing until every name had
+  finished, so interrupting it lost everything.
+- IP and ASN lookups go straight to the regional registry's WHOIS server
+  instead of asking IANA first. In bulk, every one had waited its turn at
+  IANA, one per second.
+
 ## [0.14.3] - 2026-12-21
 
 Security and correctness fixes. Upgrade if you run plat in a terminal:

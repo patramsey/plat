@@ -53,6 +53,12 @@ type Client struct {
 	// in a bulk run -- see IANACache's doc comment. nil means no
 	// caching, which is correct for a single lookup.
 	IANACache *IANACache
+	// RIRServer, if set, is the WHOIS server LookupIP and LookupASN query,
+	// with no IANA hop first. It comes from plat's own table (RIRServerFor)
+	// or the caller, so it is not a referral. Without it a bulk run's every
+	// address waits its turn at whois.iana.org to learn what the RDAP
+	// bootstrap data already says.
+	RIRServer string
 }
 
 func (c *Client) ianaServer() string {

@@ -392,12 +392,61 @@ func (s *syncWriter) Write(p []byte) (int, error) {
 	return s.w.Write(p)
 }
 
+// orderedOutput writes finished names' buffers to w in input order, each as
+// soon as every earlier one is written.
+type orderedOutput struct {
+	w        io.Writer
+	bufs     []bytes.Buffer
+	separate bool // put a blank line between records
+	// counter, if set, is the stderr the progress counter animates on. It
+	// may be the same terminal as w, so its line is erased, and held still,
+	// while a record is written; the next frame redraws it below.
+	counter *syncWriter
+
+	mu       sync.Mutex
+	finished []bool
+	next     int
+	wrote    bool
+	err      error // the first write error; nothing is written after it
+}
+
+// finish marks name i done and writes every record that is now ready.
+func (o *orderedOutput) finish(i int) error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.finished[i] = true
+	for ; o.err == nil && o.next < len(o.bufs) && o.finished[o.next]; o.next++ {
+		// A failed name renders nothing to stdout (its error goes to
+		// stderr), so it gets no separator either.
+		if rec := o.bufs[o.next].Bytes(); len(rec) > 0 {
+			o.err = o.write(rec)
+		}
+		o.bufs[o.next] = bytes.Buffer{} // release it: a run may be long
+	}
+	return o.err
+}
+
+func (o *orderedOutput) write(rec []byte) error {
+	if o.counter != nil {
+		o.counter.mu.Lock()
+		defer o.counter.mu.Unlock()
+		_, _ = io.WriteString(o.counter.w, "\r\x1b[K")
+	}
+	if o.wrote && o.separate {
+		if _, err := fmt.Fprintln(o.w); err != nil {
+			return err
+		}
+	}
+	o.wrote = true
+	_, err := o.w.Write(rec)
+	return err
+}
+
 // runLookup validates flags/args once, resolves the output format and
 // bootstrap resolver once, then looks domains up through a bounded worker
 // pool (opts.Concurrency workers) — each domain's own outcome (0/1/2/3)
-// is tracked and the worst wins overall. Results are buffered per name
-// and flushed to stdout in input order once every worker finishes, so
-// output never depends on completion order.
+// is tracked and the worst wins overall. Results are written to stdout in
+// input order, never completion order, each as soon as it can be.
 func runLookup(ctx context.Context, stdout, stderr io.Writer, domains []string, opts lookupOptions, ui uiConfig) error {
 	if opts.FilePath != "" {
 		if len(domains) > 0 {
@@ -515,11 +564,16 @@ func renderTarget(buf *bytes.Buffer, p colorprofile.Profile) io.Writer {
 }
 
 func runLookupPool(ctx context.Context, stdout, stderr io.Writer, domains []string, opts lookupOptions, format render.Format, ui uiConfig, client *plat.Client) error {
-	// Each name renders into its own buffer; buffers are flushed in input
-	// order after every worker finishes, so output never depends on
-	// completion order.
+	// Each name renders into its own buffer. A record is written as soon as
+	// every name before it has finished, so output is in input order
+	// whatever the completion order, and an interrupted run keeps what it
+	// had done.
 	bufs := make([]bytes.Buffer, len(domains))
 	codes := make([]int, len(domains))
+
+	// A failed write (a full disk) ends the run: nothing more can be shown.
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
 	// Workers run concurrently but share this one stderr writer -- unlike
 	// stdout, diagnostics have no input-order requirement, but concurrent
@@ -548,11 +602,24 @@ func runLookupPool(ctx context.Context, stdout, stderr io.Writer, domains []stri
 	// animation goroutine -- atomic.Int64 keeps both sides race-free
 	// regardless of whether the counter is actually shown.
 	var done atomic.Int64
+	out := &orderedOutput{
+		w: stdout, bufs: bufs, finished: make([]bool, len(domains)),
+		// A quiet record is a single line; a blank line between two of
+		// them double-spaces the whole run for no gain. The separator
+		// exists to keep multi-line records apart.
+		separate: !render.IsMachine(format) && !opts.Quiet,
+	}
+	if showCounter {
+		out.counter = syncStderr
+	}
 	runPool := func() {
 		for i, input := range domains {
 			g.Go(func() error {
 				codes[i] = lookupOne(ctx, renderTarget(&bufs[i], ui.Profile), syncStderr, client, input, opts, format, ui)
 				done.Add(1)
+				if err := out.finish(i); err != nil {
+					cancel()
+				}
 				return nil
 			})
 		}
@@ -572,28 +639,12 @@ func runLookupPool(ctx context.Context, stdout, stderr io.Writer, domains []stri
 		runPool()
 	}
 
+	if out.err != nil {
+		return out.err
+	}
 	worst := 0
-	wrote := false
-	for i := range domains {
-		if codes[i] > worst {
-			worst = codes[i]
-		}
-		// A failed name renders nothing to stdout (its error goes to
-		// stderr), so it gets no separator either: the blank line goes
-		// only between two records that were actually written.
-		if bufs[i].Len() == 0 {
-			continue
-		}
-		// A quiet record is a single line; a blank line between two of
-		// them double-spaces the whole run for no gain. The separator
-		// exists to keep multi-line records apart.
-		if wrote && !render.IsMachine(format) && !opts.Quiet {
-			_, _ = fmt.Fprintln(stdout)
-		}
-		if _, err := stdout.Write(bufs[i].Bytes()); err != nil {
-			return err
-		}
-		wrote = true
+	for _, code := range codes {
+		worst = max(worst, code)
 	}
 	if worst != 0 {
 		return exitSignal{worst}

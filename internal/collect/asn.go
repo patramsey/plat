@@ -36,7 +36,7 @@ func CollectASN(ctx context.Context, asn uint32, baseURL, whoisIANAServer string
 	}
 	if needWHOIS {
 		wg.Go(func() {
-			whoisOut = collectASNWHOIS(ctx, asn, whoisIANAServer, opts)
+			whoisOut = collectASNWHOIS(ctx, asn, baseURL, whoisIANAServer, opts)
 		})
 	}
 	wg.Wait()
@@ -71,7 +71,7 @@ func collectASNRDAP(ctx context.Context, asn uint32, baseURL string, opts Option
 	return []source.ASNSourceRecord{fromASNRDAP(meta, resp)}
 }
 
-func collectASNWHOIS(ctx context.Context, asn uint32, whoisIANAServer string, opts Options) []source.ASNSourceRecord {
+func collectASNWHOIS(ctx context.Context, asn uint32, rdapBase, whoisIANAServer string, opts Options) []source.ASNSourceRecord {
 	timeout := opts.Timeout
 	if timeout <= 0 {
 		timeout = 5 * time.Second // matches whois.Client.timeout()'s own default
@@ -81,6 +81,11 @@ func collectASNWHOIS(ctx context.Context, asn uint32, whoisIANAServer string, op
 	// wait must not be charged against the same budget as the actual
 	// network hops.
 	whoisClient := &whois.Client{Timeout: timeout, ChainTimeout: timeout, IANAServer: whoisIANAServer, Limiter: opts.Limiter, Dial: opts.Dial}
+	// The bootstrap data already names the RIR. A caller's own IANA server
+	// is still asked, since it may route somewhere private.
+	if whoisIANAServer == "" {
+		whoisClient.RIRServer = whois.RIRServerFor(rdapBase)
+	}
 	result, _ := whoisClient.LookupASN(ctx, asn)
 	return fromASNWHOIS(result)
 }

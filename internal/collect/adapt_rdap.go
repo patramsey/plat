@@ -49,6 +49,8 @@ func FromRDAP(src model.SourceID, result *rdap.Result, latency time.Duration, fe
 		sr.Domain = d.LDHName
 	}
 
+	sr.DNSSEC = d.DelegationSigned()
+
 	for _, st := range d.Status {
 		sr.Status = append(sr.Status, source.NormalizeEPPStatus(st))
 	}
