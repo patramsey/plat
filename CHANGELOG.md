@@ -6,6 +6,15 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `--copy` also puts the result on the clipboard as a code block for
+  Slack and other chats: at most 72 columns, one list item per line, no
+  box or padding, and sources named only where they disagree. With `-q`
+  it copies the one-line summaries. It uses pbcopy, clip, wl-copy, xclip
+  or xsel, or asks the terminal (OSC 52) over SSH.
+- `--width N` lays human and plain output out in N columns, whatever the
+  terminal's width, including through a pipe.
+
 ### Fixed
 - DNSSEC was reported as `false` for most signed domains. gTLD registries
   write `signedDelegation`, which plat read as unsigned, and RDAP's

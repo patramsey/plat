@@ -178,6 +178,13 @@ plat example.com --no-follow
 # instead of the full view -- ignored for -o json/ndjson
 plat example.com -q
 
+# Also copy the result to the clipboard as a narrow code block, for
+# pasting into Slack. Add -q to copy one line per name instead.
+plat example.com --copy
+
+# Lay the output out in 60 columns instead of the terminal's width
+plat example.com --width 60
+
 # Adjust the per-source timeout (default 5s). It bounds time spent
 # talking to a server: in a bulk run, the time a name spends waiting its
 # turn for a paced WHOIS server is not charged against it.

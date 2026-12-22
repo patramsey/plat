@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"os/exec"
 	"runtime"
 	"slices"
 	"strings"
@@ -26,6 +27,7 @@ import (
 	"github.com/charmbracelet/colorprofile"
 
 	"github.com/patramsey/plat"
+	"github.com/patramsey/plat/internal/clipboard"
 	"github.com/patramsey/plat/internal/diff"
 	"github.com/patramsey/plat/internal/domain"
 	"github.com/patramsey/plat/internal/rdap"
@@ -174,6 +176,8 @@ func run(args []string, stdout, stderr io.Writer, ui uiConfig) int {
 	var diffPath string
 	var filePath string
 	var concurrency int
+	var copyFlag bool
+	var width int
 
 	root := &cobra.Command{
 		Use:   "plat <domain|ip|asn> [domain|ip|asn...]",
@@ -243,6 +247,8 @@ Source tags:
 				DiffPath:         diffPath,
 				FilePath:         filePath,
 				Concurrency:      concurrency,
+				Copy:             copyFlag,
+				Width:            width,
 			}, ui)
 		},
 	}
@@ -272,6 +278,8 @@ Source tags:
 	root.Flags().StringVar(&diffPath, "diff", "", "compare the lookup against a saved -o json snapshot; exits 4 if anything changed")
 	root.Flags().StringVar(&filePath, "file", "", "read names from a file, one per line (- for stdin); blank lines and # comments are skipped")
 	root.Flags().IntVar(&concurrency, "concurrency", 4, "number of names to look up in parallel (1 = sequential)")
+	root.Flags().BoolVar(&copyFlag, "copy", false, "also copy the result to the clipboard as a narrow code block for pasting into Slack and other chats")
+	root.Flags().IntVar(&width, "width", 0, "lay human and plain output out within this many columns (default: the terminal's width)")
 
 	// `completion` is a real subcommand (M7, cobra's built-in generator);
 	// man pages are a build-time-only artifact (M7's gendocs, not a
@@ -342,6 +350,16 @@ type lookupOptions struct {
 	// runLookup looks up in parallel. Defaults to 4 via the flag
 	// registration; runLookup rejects anything less than 1.
 	Concurrency int
+	// Copy is the --copy flag: put a chat-friendly version of the results
+	// on the clipboard as well as printing them.
+	Copy bool
+	// Width is the --width flag's value; 0 means the terminal's width.
+	Width int
+	// shared receives one name's --copy text. runLookupPool points it at
+	// that name's own slot; nil means --copy was not passed.
+	shared *string
+	// copyText replaces the real clipboard in this package's tests.
+	copyText func(string) (confirmed bool, err error)
 	// whoisIANAServer overrides the WHOIS server lookupOne queries first
 	// to resolve a TLD's registry server (see plat.Options.WHOISIANAServer).
 	// Unexported and unset by every real flag -- it's always "" (the
@@ -365,6 +383,10 @@ type lookupOptions struct {
 	// counter and keeps its per-name spinner exactly as before.
 	SuppressSpinner bool
 }
+
+// minWidth is the narrowest --width: below it the label column leaves the
+// values too little room to read.
+const minWidth = 40
 
 // effectiveNoColor reports whether color output should be suppressed:
 // the NO_COLOR env var (captured once in main() into ui.NoColor) or the
@@ -485,6 +507,18 @@ func runLookup(ctx context.Context, stdout, stderr io.Writer, domains []string, 
 	if opts.DiffPath != "" && len(domains) != 1 {
 		return usageError{fmt.Errorf("--diff supports exactly one name")}
 	}
+	if opts.Copy && render.IsMachine(format) {
+		return usageError{fmt.Errorf("--copy is only meaningful with human or plain output")}
+	}
+	if opts.Copy && opts.DiffPath != "" {
+		return usageError{fmt.Errorf("--copy cannot be combined with --diff")}
+	}
+	if opts.Width != 0 {
+		if opts.Width < minWidth {
+			return usageError{fmt.Errorf("--width must be at least %d", minWidth)}
+		}
+		ui.Width = opts.Width
+	}
 	if opts.Concurrency < 1 {
 		return usageError{fmt.Errorf("--concurrency must be at least 1")}
 	}
@@ -570,6 +604,7 @@ func runLookupPool(ctx context.Context, stdout, stderr io.Writer, domains []stri
 	// had done.
 	bufs := make([]bytes.Buffer, len(domains))
 	codes := make([]int, len(domains))
+	shared := make([]string, len(domains))
 
 	// A failed write (a full disk) ends the run: nothing more can be shown.
 	ctx, cancel := context.WithCancel(ctx)
@@ -615,6 +650,10 @@ func runLookupPool(ctx context.Context, stdout, stderr io.Writer, domains []stri
 	runPool := func() {
 		for i, input := range domains {
 			g.Go(func() error {
+				opts := opts
+				if opts.Copy {
+					opts.shared = &shared[i]
+				}
 				codes[i] = lookupOne(ctx, renderTarget(&bufs[i], ui.Profile), syncStderr, client, input, opts, format, ui)
 				done.Add(1)
 				if err := out.finish(i); err != nil {
@@ -642,6 +681,9 @@ func runLookupPool(ctx context.Context, stdout, stderr io.Writer, domains []stri
 	if out.err != nil {
 		return out.err
 	}
+	if opts.Copy {
+		copyResults(stderr, shared, opts, ui)
+	}
 	worst := 0
 	for _, code := range codes {
 		worst = max(worst, code)
@@ -650,6 +692,38 @@ func runLookupPool(ctx context.Context, stdout, stderr io.Writer, domains []stri
 		return exitSignal{worst}
 	}
 	return nil
+}
+
+// copyResults puts every successful name's --copy text on the clipboard as
+// one code block and says so on stderr. A clipboard failure is reported
+// but leaves the exit code alone: the lookup itself worked, and scripts
+// key on that code.
+func copyResults(stderr io.Writer, shared []string, opts lookupOptions, ui uiConfig) {
+	parts := slices.DeleteFunc(slices.Clone(shared), func(s string) bool { return s == "" })
+	if len(parts) == 0 {
+		return
+	}
+	sep := "\n"
+	if opts.Quiet {
+		sep = ""
+	}
+	copyText := opts.copyText
+	if copyText == nil {
+		env := clipboard.Env{GOOS: runtime.GOOS, Getenv: os.Getenv, LookPath: exec.LookPath}
+		if ui.StderrTTY {
+			env.Terminal = stderr
+		}
+		copyText = func(s string) (bool, error) { return clipboard.Copy(env, s) }
+	}
+	confirmed, err := copyText(plain.CodeBlock(strings.Join(parts, sep)))
+	switch {
+	case err != nil:
+		_, _ = fmt.Fprintln(stderr, "plat: --copy:", err)
+	case confirmed:
+		_, _ = fmt.Fprintln(stderr, "plat: copied to the clipboard")
+	default:
+		_, _ = fmt.Fprintln(stderr, "plat: sent to the terminal's clipboard (if it allows that)")
+	}
 }
 
 // lookupOne performs one name's normalize -> look up -> render-or-report
@@ -902,6 +976,12 @@ func lookupOneDomain(ctx context.Context, stdout, stderr io.Writer, client *plat
 			reportLookupError(stderr, format, q.Name.Punycode, err, record.Sources, opts.Verbose, ui, ui.NotQueried, ui.NotQueriedReason)
 			return 3
 		}
+		if opts.shared != nil {
+			*opts.shared = domainQuietLine(record, q.Name.Unicode) + "\n"
+			if !opts.Quiet {
+				*opts.shared = plain.Share(domainQuietLine(record, q.Name.Unicode), record)
+			}
+		}
 		return 0
 	}
 	outcome := lookupOutcomeError(code, record.Sources, len(ui.NotQueried) > 0)
@@ -974,6 +1054,12 @@ func lookupOneIP(ctx context.Context, stdout, stderr io.Writer, client *plat.Cli
 			reportLookupError(stderr, format, q.Input, err, record.Sources, opts.Verbose, ui, ui.NotQueriedRIR, ui.NotQueriedRIRReason)
 			return 3
 		}
+		if opts.shared != nil {
+			*opts.shared = ipQuietSummary(record) + "\n"
+			if !opts.Quiet {
+				*opts.shared = plain.ShareIP(ipQuietSummary(record), record)
+			}
+		}
 		return 0
 	}
 	reportLookupError(stderr, format, q.Input, lookupOutcomeError(code, record.Sources, len(ui.NotQueriedRIR) > 0), record.Sources, opts.Verbose, ui, ui.NotQueriedRIR, ui.NotQueriedRIRReason)
@@ -1020,6 +1106,12 @@ func lookupOneASN(ctx context.Context, stdout, stderr io.Writer, client *plat.Cl
 		if err := renderASNRecord(stdout, format, record, opts.Raw, opts.Verbose, opts.ShowConflicts, opts.Quiet, ui); err != nil {
 			reportLookupError(stderr, format, q.Input, err, record.Sources, opts.Verbose, ui, ui.NotQueriedRIR, ui.NotQueriedRIRReason)
 			return 3
+		}
+		if opts.shared != nil {
+			*opts.shared = asnQuietSummary(record) + "\n"
+			if !opts.Quiet {
+				*opts.shared = plain.ShareASN(asnQuietSummary(record), record)
+			}
 		}
 		return 0
 	}
@@ -1098,19 +1190,21 @@ func lookupOutcomeError(code int, sources []model.SourceResult, filtered bool) e
 	return fmt.Errorf("lookup inconclusive -- %d of %d sources failed, so non-existence can't be confirmed (checked: %s)", failed, len(usable), checked)
 }
 
-// name is the queried name, which the quiet line falls back to when no
+// domainQuietLine is -q's line. name is the queried name, used when no
 // source echoed the domain (.cl's WHOIS never does).
+func domainQuietLine(record model.Record, name string) string {
+	if record.Domain.Value != "" {
+		name = record.Domain.Value
+	}
+	if summary := human.QuietSummary(record); summary != "" {
+		return name + ": " + summary
+	}
+	return name
+}
+
 func renderRecord(w io.Writer, format render.Format, record model.Record, name string, raw, verbose, showConflicts, quiet bool, ui uiConfig) error {
 	if quiet && !render.IsMachine(format) {
-		if record.Domain.Value != "" {
-			name = record.Domain.Value
-		}
-		summary := human.QuietSummary(record)
-		if summary == "" {
-			_, err := fmt.Fprintln(w, name)
-			return err
-		}
-		_, err := fmt.Fprintf(w, "%s: %s\n", name, summary)
+		_, err := fmt.Fprintln(w, domainQuietLine(record, name))
 		return err
 	}
 	switch format {
