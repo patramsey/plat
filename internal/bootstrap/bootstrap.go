@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -310,9 +311,12 @@ func fetchOrEmbedded(ctx context.Context, cachePath, url string, embedded []byte
 	return embedded, nil
 }
 
+// validBootstrapJSON reports whether data is a bootstrap document that
+// lists something. An empty one ("{}" from a proxy, say) parses, but
+// accepting it would turn RDAP off and cache that for cacheTTL.
 func validBootstrapJSON(data []byte) bool {
 	var doc bootstrapDoc
-	return json.Unmarshal(data, &doc) == nil
+	return json.Unmarshal(data, &doc) == nil && len(doc.Services) > 0
 }
 
 // Load resolves a Resolver using, in order of preference: a fresh local
@@ -328,37 +332,50 @@ func validBootstrapJSON(data []byte) bool {
 // afterward -- each falls back independently, and a failure to fetch or
 // parse any one of them leaves that lookup kind unavailable without
 // affecting the others.
+//
+// The four documents are fetched concurrently, so an unreachable IANA
+// costs one Timeout rather than four.
 func Load(ctx context.Context, opts Options) (*Resolver, error) {
-	data, err := fetchOrEmbedded(ctx, path(opts, cacheFileName), bootstrapURL, embedded, opts)
-	if err != nil {
-		return nil, err
+	docs := []struct {
+		name, url string
+		embedded  []byte
+		data      []byte
+		err       error
+	}{
+		{name: cacheFileName, url: bootstrapURL, embedded: embedded},
+		{name: "ipv4.json", url: ipv4URL, embedded: embeddedIPv4},
+		{name: "ipv6.json", url: ipv6URL, embedded: embeddedIPv6},
+		{name: "asn.json", url: asnURL, embedded: embeddedASN},
 	}
-	r, err := parseResolver(data)
+	var wg sync.WaitGroup
+	for i := range docs {
+		d := &docs[i]
+		wg.Go(func() {
+			d.data, d.err = fetchOrEmbedded(ctx, path(opts, d.name), d.url, d.embedded, opts)
+		})
+	}
+	wg.Wait()
+
+	dns, ipv4, ipv6, asn := docs[0], docs[1], docs[2], docs[3]
+	if dns.err != nil {
+		return nil, dns.err
+	}
+	r, err := parseResolver(dns.data)
 	if err != nil {
 		return nil, err
 	}
 
 	r.byPrefix = make(map[netip.Prefix]string)
-	for _, reg := range []struct {
-		name     string
-		url      string
-		embedded []byte
-	}{
-		{"ipv4.json", ipv4URL, embeddedIPv4},
-		{"ipv6.json", ipv6URL, embeddedIPv6},
-	} {
-		data, err := fetchOrEmbedded(ctx, path(opts, reg.name), reg.url, reg.embedded, opts)
-		if err != nil {
-			continue
-		}
-		_ = parsePrefixes(data, r.byPrefix)
+	if ipv4.err == nil {
+		_ = parsePrefixes(ipv4.data, r.byPrefix)
 	}
-
+	if ipv6.err == nil {
+		_ = parsePrefixes(ipv6.data, r.byPrefix)
+	}
 	r.byASNRange = make(map[[2]uint32]string)
-	if data, err := fetchOrEmbedded(ctx, path(opts, "asn.json"), asnURL, embeddedASN, opts); err == nil {
-		_ = parseASNRanges(data, r.byASNRange)
+	if asn.err == nil {
+		_ = parseASNRanges(asn.data, r.byASNRange)
 	}
-
 	return r, nil
 }
 

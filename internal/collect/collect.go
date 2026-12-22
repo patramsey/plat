@@ -145,7 +145,7 @@ func Collect(ctx context.Context, name domain.Name, registryBaseURL string, whoi
 	out := make([]source.SourceRecord, 0, len(rdapOut)+len(whoisOut))
 	out = append(out, rdapOut...)
 	out = append(out, whoisOut...)
-	return out
+	return source.CleanAll(out)
 }
 
 func hasSource(records []source.SourceRecord, id model.SourceID) bool {

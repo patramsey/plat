@@ -47,9 +47,9 @@ func writeStatusField(b *strings.Builder, th Theme, width int, label string, f m
 	for i, s := range f.Value {
 		styled[i] = statusStyle(th, s).Render(s)
 	}
-	// Domain status conflicts when a registrar's client* statuses differ
-	// from the registry's (internal/merge's clientStatusConflict); IP and
-	// ASN status never does.
+	// Domain status conflicts when a registrar's copy disagrees with the
+	// registry (internal/merge's statusConflict); IP and ASN status never
+	// does.
 	writeStyledListRow(b, th, width, label, styled, f.Sources, conflicted)
 }
 

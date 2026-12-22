@@ -65,7 +65,7 @@ func (c *Client) ianaHop(ctx context.Context, tld string) Hop {
 	if c.IANACache == nil {
 		return c.hop(ctx, c.ianaServer(), tld, "")
 	}
-	hop, blocked := c.IANACache.resolve(tld, func() Hop {
+	hop, blocked := c.IANACache.resolve(ctx, tld, func() Hop {
 		return c.hop(ctx, c.ianaServer(), tld, "")
 	})
 	creditChain(ctx, blocked)

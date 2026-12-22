@@ -495,3 +495,38 @@ func TestLoad_DisableCachePreventsWriteToDir(t *testing.T) {
 		t.Fatalf("DisableCache=true still wrote %d entries to directory: %v", len(entries), entries)
 	}
 }
+
+// TestLoad_HungIANACostsOneTimeout: the four documents load concurrently.
+func TestLoad_HungIANACostsOneTimeout(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() }))
+	t.Cleanup(srv.Close)
+	redirectRegistries(t, srv.URL, srv.URL, srv.URL, srv.URL)
+
+	const timeout = 300 * time.Millisecond
+	start := time.Now()
+	if _, err := Load(context.Background(), Options{DisableCache: true, Timeout: timeout}); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(start); took > 3*timeout {
+		t.Errorf("Load took %v, want about one %v timeout", took, timeout)
+	}
+}
+
+// TestLoad_EmptyDocumentIsRejected: "{}" is valid JSON with no services.
+func TestLoad_EmptyDocumentIsRejected(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("{}")) }))
+	t.Cleanup(srv.Close)
+	redirectRegistries(t, srv.URL, srv.URL, srv.URL, srv.URL)
+
+	dir := t.TempDir()
+	r, err := Load(context.Background(), Options{CacheDir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := r.BaseURL("com"); !ok {
+		t.Error("com has no RDAP coverage; want the embedded snapshot")
+	}
+	if _, err := os.Stat(filepath.Join(dir, cacheFileName)); err == nil {
+		t.Error("the empty document was cached")
+	}
+}

@@ -1449,3 +1449,16 @@ func TestRender_StatusConflictGetsMarker(t *testing.T) {
 	}
 	t.Fatalf("no Status row in:\n%s", buf.String())
 }
+
+func TestExpiryPhrase(t *testing.T) {
+	for until, want := range map[time.Duration]string{
+		49 * time.Hour:  "expires in 2 days",
+		5 * time.Hour:   "expires in less than a day",
+		-5 * time.Hour:  "expired less than a day ago",
+		-49 * time.Hour: "expired 2 days ago",
+	} {
+		if got := expiryPhrase(until); got != want {
+			t.Errorf("expiryPhrase(%v) = %q, want %q", until, got, want)
+		}
+	}
+}

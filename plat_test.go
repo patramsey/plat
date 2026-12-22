@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -498,10 +499,10 @@ func TestLookup_UsesSuppliedHTTPClient(t *testing.T) {
 
 // failingTransport counts requests and fails them all, so a test can prove
 // a client was consulted without any request leaving the machine.
-type failingTransport struct{ n int }
+type failingTransport struct{ n atomic.Int32 }
 
 func (t *failingTransport) RoundTrip(*http.Request) (*http.Response, error) {
-	t.n++
+	t.n.Add(1)
 	return nil, errors.New("failingTransport: no network in tests")
 }
 
@@ -519,7 +520,7 @@ func TestNew_HTTPClientReachesBootstrapFetch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
-	if tr.n == 0 {
+	if tr.n.Load() == 0 {
 		t.Fatal("supplied HTTPClient was never used for the bootstrap fetch")
 	}
 }

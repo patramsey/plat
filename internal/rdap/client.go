@@ -113,7 +113,9 @@ func (c *Client) userAgent() string {
 	if c.UserAgent != "" {
 		return c.UserAgent
 	}
-	return "plat/0.1"
+	// No version: the library cannot know its own reliably, and a constant
+	// said "0.1" for thirteen releases.
+	return "plat (+https://github.com/patramsey/plat)"
 }
 
 type rawResponse struct {

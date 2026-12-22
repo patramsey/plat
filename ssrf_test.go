@@ -116,3 +116,38 @@ func TestNew_GuardsRDAPOnlyForBootstrapData(t *testing.T) {
 		t.Error("Client with a caller's Resolver: bootstrapped = true, want false")
 	}
 }
+
+// TestLookup_ServerTextCannotCarryTerminalEscapes: a WHOIS answer's
+// escape sequences must not reach a record field, where any renderer --
+// plat's or a caller's -- would send them to a terminal. Raw keeps the
+// exact answer.
+func TestLookup_ServerTextCannotCarryTerminalEscapes(t *testing.T) {
+	var hits int32
+	registry := startServer(t, &hits, "Domain Name: EXAMPLE.COM\r\nRegistrar: Evil\x1b]0;owned\x07\x1b[2J Inc\r\nDomain Status: \x1b[2Jodd\r\n")
+	iana := startServer(t, &hits, "refer: registry.test\r\n")
+	c, err := New(context.Background(), Options{
+		WHOISIANAServer: iana,
+		Resolver:        NewResolver(ResolverConfig{}),
+		Dial:            testnet.Net{"registry.test": registry}.Dial,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := c.Lookup(context.Background(), "example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := res.Domain.Registrar.Name.Value, "Evil]0;owned[2J Inc"; got != want {
+		t.Errorf("Registrar.Name = %q, want %q", got, want)
+	}
+	for _, s := range res.Domain.Status.Value {
+		if strings.ContainsRune(s, 0x1b) {
+			t.Errorf("Status carries an escape: %q", s)
+		}
+	}
+	for _, s := range res.Domain.Sources {
+		if s.Source == SourceRegistryWHOIS && !strings.Contains(string(s.Raw), "\x1b[2J") {
+			t.Errorf("Raw = %q, want the exact answer", s.Raw)
+		}
+	}
+}

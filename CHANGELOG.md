@@ -6,6 +6,36 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- Control characters are removed from server text before it reaches a
+  record or an error message. A registrar, or anyone on the path of
+  plaintext WHOIS, could put terminal escape sequences in a field, and
+  plat printed them: a crafted registrar name could retitle or clear the
+  terminal. Library users get clean fields too. `Raw` is unchanged.
+- The referral guard judges an IPv6 address that carries an IPv4 one
+  (NAT64, 6to4) by the address it carries, and refuses Teredo,
+  site-local and IPv4-compatible addresses. On a network that translates
+  them, a referral to `64:ff9b::a9fe:a9fe` could reach 169.254.169.254.
+
+### Fixed
+- The stale-status check added in 0.14.2 now covers every EPP status, not
+  only `client*`. A `serverHold`, `pendingDelete` or `redemptionPeriod`
+  that only a registrar still lists is a `status` conflict and no longer
+  shows as the domain's status.
+- Loading IANA's bootstrap files takes at most one timeout when IANA does
+  not answer, not four in a row. The four requests now run at once, so an
+  `Options.HTTPClient` transport sees concurrent calls from `New`.
+- An empty bootstrap document is no longer accepted and cached for a
+  week, which turned RDAP off.
+- In a shared `Client`, cancelling one lookup no longer fails another
+  that was waiting on the same TLD's IANA query.
+- A domain that expired within the last day says so, rather than
+  "expires in 0 days".
+
+### Changed
+- RDAP requests identify as `plat (+https://github.com/patramsey/plat)`;
+  they had said `plat/0.1` since the first release.
+
 ## [0.14.2] - 2026-12-11
 
 Security updates, and a fix for a registrar's stale status showing as

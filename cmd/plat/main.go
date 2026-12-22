@@ -1186,6 +1186,8 @@ func reportLookupError(stderr io.Writer, format render.Format, domainName string
 		_ = machine.EncodeError(stderr, domainName, err)
 		return
 	}
+	// The name may come from a --file list someone else wrote.
+	domainName = source.CleanText(domainName)
 	// A blank name has nothing to prefix: "plat: : empty input" (#149).
 	msg := fmt.Sprintf("plat: %s: %s", domainName, err)
 	if strings.TrimSpace(domainName) == "" {

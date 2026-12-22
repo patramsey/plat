@@ -44,7 +44,7 @@ func CollectASN(ctx context.Context, asn uint32, baseURL, whoisIANAServer string
 	out := make([]source.ASNSourceRecord, 0, len(rdapOut)+len(whoisOut))
 	out = append(out, rdapOut...)
 	out = append(out, whoisOut...)
-	return out
+	return source.CleanAll(out)
 }
 
 func collectASNRDAP(ctx context.Context, asn uint32, baseURL string, opts Options) []source.ASNSourceRecord {
