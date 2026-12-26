@@ -6,6 +6,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-26
+
+Makes RDAP lookups of several Brazilian names at once far more reliable.
+
 ### Fixed
 - Looking up several Brazilian names at once no longer loses their RDAP data.
   registro.br's server breaks an HTTP/2 connection that carries more than one
@@ -994,7 +998,8 @@ Initial public release.
   Homebrew tap.
 - Man pages and shell completions generated at build time.
 
-[Unreleased]: https://github.com/patramsey/plat/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/patramsey/plat/compare/v0.18.1...HEAD
+[0.18.1]: https://github.com/patramsey/plat/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/patramsey/plat/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/patramsey/plat/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/patramsey/plat/compare/v0.15.0...v0.16.0
