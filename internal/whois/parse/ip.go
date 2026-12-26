@@ -2,6 +2,7 @@ package parse
 
 import (
 	"net/netip"
+	"slices"
 	"strings"
 )
 
@@ -85,29 +86,35 @@ func ParseIP(raw string) IPFields {
 	return f
 }
 
-// mostSpecificNetwork narrows an ARIN response that lists several
-// networks to the section describing the narrowest one. ARIN's "n + "
-// answer for an address inside nested networks gives each matching
-// network's full record, least specific first -- for 12.0.0.1, AT&T's /8
-// and then the /22 reassigned to a customer. RDAP answers with the most
-// specific network, so WHOIS must too, or the sources conflict on every
-// field. Each section runs from one "NetRange:" line to the next. Every
-// listed network contains the queried address, so they nest, and the
-// narrowest is the one contained in all the others. A response with at
-// most one NetRange -- every RPSL-style RIR's, and ARIN's single-match
-// answers -- is returned unchanged.
+// mostSpecificNetwork narrows a response that lists several networks to
+// the section describing the narrowest one, which is the one RDAP answers
+// with. Every listed network contains the queried address, so they nest;
+// of two the same size the later wins.
+//
+//   - ARIN's "n + " answer for an address inside nested networks gives each
+//     one's full record, widest first: for 12.0.0.1, AT&T's /8 and then the
+//     /22 reassigned to a customer.
+//   - APNIC gives its own record for a Japanese or Korean network and then
+//     the national registry's, often for a smaller range: for
+//     122.210.59.216, JPNIC's member's block and then the holder's /25.
+//
+// Each section runs from one range line to the next. Two things are kept
+// from the others, since only APNIC's part of an answer has them: the abuse
+// mailbox, and the date of a record for the very same range, as Korean ones
+// are. A response with at most one range is returned unchanged.
 func mostSpecificNetwork(raw string) string {
 	lines := strings.Split(raw, "\n")
 	var starts []int
 	for i, l := range lines {
-		if k, _, ok := strings.Cut(strings.TrimSpace(l), ":"); ok && strings.EqualFold(strings.TrimSpace(k), "netrange") {
+		switch lineKey(l) {
+		case "netrange", "inetnum", "inet6num":
 			starts = append(starts, i)
 		}
 	}
 	if len(starts) < 2 {
 		return raw
 	}
-	best := -1
+	best, same := -1, -1 // same: an earlier section with best's range
 	var bestLo, bestHi netip.Addr
 	for n, i := range starts {
 		_, v, _ := strings.Cut(lines[i], ":")
@@ -116,21 +123,55 @@ func mostSpecificNetwork(raw string) string {
 			continue
 		}
 		if best < 0 || (bestLo.Compare(lo) <= 0 && hi.Compare(bestHi) <= 0) {
+			same = -1
+			if best >= 0 && lo == bestLo && hi == bestHi {
+				same = best
+			}
 			best, bestLo, bestHi = n, lo, hi
 		}
 	}
 	if best < 0 {
 		return raw
 	}
-	end := len(lines)
+	start, end := starts[best], len(lines)
 	if best+1 < len(starts) {
 		end = starts[best+1]
 	}
-	return strings.Join(lines[starts[best]:end], "\n")
+	out := slices.Clone(lines[start:end])
+	for i, l := range lines {
+		if (i < start || i >= end) && lineKey(l) == "abuse-mailbox" {
+			out = append(out, l)
+		}
+	}
+	if same >= 0 {
+		for _, l := range lines[starts[same]:start] {
+			if strings.TrimSpace(l) == "" {
+				break // the network object ends here
+			}
+			if lineKey(l) == "last-modified" {
+				// First, so that it wins over KRNIC's old-style
+				// "changed: hostmaster@nic.or.kr 20240912".
+				out = slices.Insert(out, 0, l)
+			}
+		}
+	}
+	return strings.Join(out, "\n")
 }
 
-// parseNetRange parses ARIN's "<start> - <end>" NetRange value.
+// lineKey returns the lowercased key of a "key: value" line, or "".
+func lineKey(line string) string {
+	k, _, ok := strings.Cut(line, ":")
+	if !ok {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSpace(k))
+}
+
+// parseNetRange parses a "<start> - <end>" range or a CIDR block.
 func parseNetRange(v string) (lo, hi netip.Addr, ok bool) {
+	if p, err := netip.ParsePrefix(strings.TrimSpace(v)); err == nil {
+		return p.Masked().Addr(), lastAddr(p), true
+	}
 	a, b, found := strings.Cut(v, "-")
 	if !found {
 		return netip.Addr{}, netip.Addr{}, false
@@ -141,4 +182,14 @@ func parseNetRange(v string) (lo, hi netip.Addr, ok bool) {
 		return netip.Addr{}, netip.Addr{}, false
 	}
 	return lo, hi, true
+}
+
+// lastAddr returns the last address in p.
+func lastAddr(p netip.Prefix) netip.Addr {
+	b := p.Addr().AsSlice()
+	for i := p.Bits(); i < len(b)*8; i++ {
+		b[i/8] |= 0x80 >> (i % 8)
+	}
+	a, _ := netip.AddrFromSlice(b)
+	return a
 }

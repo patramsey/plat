@@ -26,6 +26,10 @@ import (
 // (if anything) the response body contains.
 var ErrDomainNotFound = errors.New("rdap: domain not found")
 
+// ErrNoService is returned when a server answers 406 Not Acceptable to a
+// request for RDAP: whatever it serves there, it is not RDAP.
+var ErrNoService = errors.New("rdap: server does not serve RDAP")
+
 // MalformedResponseError is returned when a server's response can't be
 // interpreted as RDAP JSON — an HTML error page, plaintext, or truncated
 // body, for example — so a conformance surprise is debuggable rather than
@@ -39,6 +43,9 @@ type MalformedResponseError struct {
 }
 
 func (e *MalformedResponseError) Error() string {
+	if e.StatusCode == http.StatusTooManyRequests {
+		return fmt.Sprintf("rdap: server rate-limited this query (%s, status 429)", e.URL)
+	}
 	return fmt.Sprintf("rdap: malformed response from %s (status %d, content-type %q): %s",
 		e.URL, e.StatusCode, e.ContentType, e.Snippet)
 }
@@ -333,6 +340,9 @@ func fetchAt[T rdapObject](
 
 	if resp.StatusCode == http.StatusNotFound {
 		return result, ErrDomainNotFound
+	}
+	if resp.StatusCode == http.StatusNotAcceptable {
+		return result, fmt.Errorf("%w (%s, status 406)", ErrNoService, reqURL)
 	}
 
 	if resp.StatusCode >= 400 {

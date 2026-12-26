@@ -1,0 +1,148 @@
+as-block:       AS17408 - AS17651
+descr:          APNIC ASN block
+remarks:        These AS numbers are further assigned by APNIC
+remarks:        to APNIC members and end-users in the APNIC region
+admin-c:        HM20-AP
+tech-c:         HM20-AP
+mnt-by:         APNIC-HM
+mnt-lower:      APNIC-HM
+last-modified:  2019-01-08T23:22:27Z
+source:         APNIC
+
+role:           APNIC Hostmaster
+address:        PO Box 3646
+address:        South Brisbane
+address:        QLD 4101
+country:        AU
+phone:          +61 7 3858 3100
+fax-no:         +61 7 3858 3199
+e-mail:         helpdesk@apnic.net
+admin-c:        AMS11-AP
+tech-c:         AH256-AP
+nic-hdl:        HM20-AP
+remarks:        Administrator for APNIC
+notify:         hostmaster@apnic.net
+mnt-by:         MAINT-APNIC-AP
+last-modified:  2026-08-26T00:40:00Z
+source:         APNIC
+
+% Information related to 'AS17567 - AS17616'
+
+as-block:       AS17567 - AS17616
+descr:          KRNIC-ASBLOCK-AP
+descr:          KRNIC
+descr:          Korea Network Information Center
+country:        KR
+admin-c:        HM127-AP
+tech-c:         HM127-AP
+remarks:        Authoritative information regarding AS Number
+remarks:        assignments made from within this block can also be
+remarks:        queried at whois.nic.or.kr
+mnt-by:         APNIC-HM
+mnt-lower:      MNT-KRNIC-AP
+last-modified:  2017-06-15T04:25:42Z
+source:         APNIC
+
+person:         Host Master
+address:        Jeollanam-do Naju-si Jinheung-gil
+country:        KR
+phone:          +82-2-405-5118
+e-mail:         hostmaster@nic.or.kr
+nic-hdl:        HM127-AP
+mnt-by:         MNT-KRNIC-AP
+last-modified:  2019-05-22T01:20:31Z
+source:         APNIC
+
+% Information related to 'AS17574'
+
+% Abuse contact for 'AS17574' is 'irt@nic.or.kr'
+
+aut-num:        AS17574
+as-name:        SMGCC-AS-KR
+descr:          Seoul Metropolitan Government Computer Center
+country:        KR
+admin-c:        AM1726-AP
+tech-c:         AM1726-AP
+import:         from AS9316
+                action pref=10;
+                accept ANY
+import:         from AS9768
+                action pref=10;
+                accept ANY
+export:         to AS9316
+                announce AS17574
+export:         to AS9768
+                announce AS17574
+mnt-by:         MNT-KRNIC-AP
+mnt-irt:        IRT-KRNIC-KR
+last-modified:  2018-11-19T05:46:04Z
+source:         APNIC
+
+irt:            IRT-KRNIC-KR
+address:        9, Jinheung-gil, Naju-si, Jeollanam-do
+e-mail:         irt@nic.or.kr
+abuse-mailbox:  irt@nic.or.kr
+admin-c:        IM574-AP
+tech-c:         IM574-AP
+auth:           # Filtered
+remarks:        irt@nic.or.kr was validated on 2020-04-09
+mnt-by:         MNT-KRNIC-AP
+last-modified:  2026-11-25T06:02:51Z
+source:         APNIC
+
+person:         AS Manager
+address:        Seoul Seocho-gu Nambusunhwan-ro 340-gil 49
+country:        KR
+phone:          +82-2-3470-1462
+e-mail:         kyc810@seoul.go.kr
+nic-hdl:        AM1726-AP
+mnt-by:         MNT-KRNIC-AP
+last-modified:  2019-11-04T10:34:23Z
+source:         APNIC
+
+% Information related to 'AS17574'
+
+aut-num:        AS17574
+as-name:        SMGCC-AS-KR-KR
+descr:          Seoul Metropolitan Government Computer Center
+country:        KR
+import:         from AS9316 action pref=10 accept ANY
+import:         from AS9768 action pref=10 accept ANY
+export:         to AS9316 announce AS17574
+export:         to AS9768 announce AS17574
+admin-c:        JK344-KR
+tech-c:         344-KR
+mnt-by:         MNT-KRNIC-AP
+mnt-irt:        IRT-KRNIC-KR
+remarks:        This information has been partially mirrored by APNIC from
+remarks:        KRNIC. To obtain more specific information, please use the
+remarks:        KRNIC whois server at whois.kisa.or.kr.
+source:         KRNIC
+
+person:         AS Manager
+address:        Seoul Seocho-gu Nambusunhwan-ro 340-gil 49
+address:        4th floor
+country:        KR
+phone:          +82-2-3470-1462
+e-mail:         kyc810@seoul.go.kr
+nic-hdl:        344-KR
+mnt-by:         MNT-KRNIC-AP
+changed:        hostmaster@nic.or.kr 20240912
+remarks:        This information has been partially mirrored by APNIC from
+remarks:        KRNIC. To obtain more specific information, please use the
+remarks:        KRNIC whois server at whois.kisa.or.kr.
+source:         KRNIC
+
+person:         AS Manager
+address:        Seoul Seocho-gu Nambusunhwan-ro 340-gil 49
+address:        4th floor
+country:        KR
+phone:          +82-2-3470-1462
+e-mail:         kyc810@seoul.go.kr
+nic-hdl:        JK344-KR
+mnt-by:         MNT-KRNIC-AP
+changed:        hostmaster@nic.or.kr 20240912
+remarks:        This information has been partially mirrored by APNIC from
+remarks:        KRNIC. To obtain more specific information, please use the
+remarks:        KRNIC whois server at whois.kisa.or.kr.
+source:         KRNIC

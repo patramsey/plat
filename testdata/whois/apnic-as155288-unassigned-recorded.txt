@@ -1,0 +1,76 @@
+as-block:       AS154938 - AS155961
+descr:          APNIC ASN block
+remarks:        These AS numbers are further assigned by APNIC
+remarks:        to APNIC members and end-users in the APNIC region
+admin-c:        HM20-AP
+tech-c:         HM20-AP
+mnt-by:         APNIC-HM
+mnt-lower:      APNIC-HM
+last-modified:  2025-04-01T05:55:20Z
+source:         APNIC
+
+role:           APNIC Hostmaster
+address:        PO Box 3646
+address:        South Brisbane
+address:        QLD 4101
+country:        AU
+phone:          +61 7 3858 3100
+fax-no:         +61 7 3858 3199
+e-mail:         helpdesk@apnic.net
+admin-c:        AMS11-AP
+tech-c:         AH256-AP
+nic-hdl:        HM20-AP
+remarks:        Administrator for APNIC
+notify:         hostmaster@apnic.net
+mnt-by:         MAINT-APNIC-AP
+last-modified:  2026-08-26T00:40:00Z
+source:         APNIC
+
+% Information related to 'AS154938 - AS155961'
+
+as-block:       AS154938 - AS155961
+descr:          APNIC ASN block
+admin-c:        IA55-AP
+tech-c:         IH123-AP
+mnt-by:         MNT-APJII-ID
+mnt-lower:      MNT-APJII-ID
+last-modified:  2026-10-14T01:01:25Z
+source:         IDNIC
+
+role:           ID-NIC ADMINISTRATORS
+address:        Indonesian Network Information Center
+address:        ID-NIC
+address:        Cyber Building 11th Floor
+address:        Jakarta 12710
+country:        ID
+phone:          +62-21-52960634
+fax-no:         +62-21-52960635
+e-mail:         hostmaster@idnic.net
+admin-c:        IH288-AP
+tech-c:         IH288-AP
+nic-hdl:        IA55-AP
+notify:         hostmaster@idnic.net
+mnt-by:         MNT-APJII-ID
+last-modified:  2026-02-25T04:06:45Z
+source:         IDNIC
+
+role:           ID-NIC HOSTMASTERS
+address:        Indonesian Network Information Center
+address:        ID-NIC
+address:        Cyber Building 11th Floor
+address:        Jakarta 12710
+country:        ID
+phone:          +62-21-52960634
+fax-no:         +62-21-52960635
+e-mail:         hostmaster@idnic.net
+remarks:        spam and abuse report : abuse@apjii.or.id
+remarks:        technical and routing : support@apjii.or.id
+remarks:        administrative request : admin@apjii.or.id
+remarks:        IDNIC hostmasters role object
+admin-c:        IH1-AP
+tech-c:         IH1-AP
+nic-hdl:        IH123-AP
+notify:         hostmaster@idnic.net
+mnt-by:         MNT-APJII-ID
+last-modified:  2024-07-10T05:48:59Z
+source:         IDNIC
