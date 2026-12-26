@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/net/idna"
 
@@ -226,6 +227,19 @@ func comparisonKey(field, s string) string {
 	return normalizeScalar(s)
 }
 
+// sameText reports whether a and b are equal, letting U+FFFD stand for any
+// one character. LACNIC's WHOIS sends that character in place of each
+// accented letter ("N\uFFFDcleo" for "Núcleo"), which is a letter it lost and
+// not a different name.
+func sameText(a, b string) bool {
+	if a == b {
+		return true
+	}
+	return slices.EqualFunc([]rune(a), []rune(b), func(x, y rune) bool {
+		return x == y || x == utf8.RuneError || y == utf8.RuneError
+	})
+}
+
 // normalizeURL compares a registrar URL by host and path: registry and
 // registrar WHOIS write the same URL with and without a scheme, "www." or
 // a trailing slash, and in either case ("WWW.ENOMDOMAINS.COM" vs
@@ -302,7 +316,7 @@ func (m *mergeState) scalar(field string, cands []scalarCandidate) model.Field[s
 		if c.Value == "" || c.Redacted {
 			continue
 		}
-		if comparisonKey(field, c.Value) == comparisonKey(field, winner.Value) {
+		if sameText(comparisonKey(field, c.Value), comparisonKey(field, winner.Value)) {
 			f.Sources = append(f.Sources, c.Source)
 		} else {
 			hasConflict = true

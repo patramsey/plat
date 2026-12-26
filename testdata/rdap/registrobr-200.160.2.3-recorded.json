@@ -1,0 +1,735 @@
+{
+  "objectClassName": "ip network",
+  "handle": "200.160.0.0/20",
+  "startAddress": "200.160.0.0",
+  "endAddress": "200.160.15.255",
+  "ipVersion": "v4",
+  "name": "22817",
+  "type": "ASSIGNED",
+  "country": "BR",
+  "status": [
+    "active"
+  ],
+  "nicbr_autnum": 22548,
+  "links": [
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "self",
+      "href": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://ftp.registro.br/pub/geofeed/22548v4.csv",
+      "rel": "geofeed",
+      "href": "https://ftp.registro.br/pub/geofeed/22548v4.csv",
+      "type": "application/geofeed+csv"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/0.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/1.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/2.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/3.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/4.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/5.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/6.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/7.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/8.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/9.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/10.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/11.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/12.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/13.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/14.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    },
+    {
+      "value": "https://rdap.registro.br/ip/200.160.0.0/20",
+      "rel": "related",
+      "href": "https://rdap.registro.br/domain/15.160.200.in-addr.arpa",
+      "type": "application/rdap+json"
+    }
+  ],
+  "events": [
+    {
+      "eventAction": "registration",
+      "eventDate": "2001-10-16T12:00:00Z"
+    },
+    {
+      "eventAction": "last changed",
+      "eventDate": "2013-03-07T23:00:38Z"
+    }
+  ],
+  "entities": [
+    {
+      "objectClassName": "entity",
+      "handle": "05506560000136",
+      "vcardArray": [
+        "vcard",
+        [
+          [
+            "version",
+            {},
+            "text",
+            "4.0"
+          ],
+          [
+            "kind",
+            {},
+            "text",
+            "org"
+          ],
+          [
+            "fn",
+            {},
+            "text",
+            "Núcleo de Inf. e Coord. do Ponto BR - NIC.BR"
+          ]
+        ]
+      ],
+      "roles": [
+        "registrant"
+      ],
+      "publicIds": [
+        {
+          "type": "cnpj",
+          "identifier": "05.506.560/0001-36"
+        }
+      ],
+      "entities": [
+        {
+          "objectClassName": "entity",
+          "handle": "FAN",
+          "vcardArray": [
+            "vcard",
+            [
+              [
+                "version",
+                {},
+                "text",
+                "4.0"
+              ],
+              [
+                "kind",
+                {},
+                "text",
+                "individual"
+              ],
+              [
+                "fn",
+                {},
+                "text",
+                "Frederico Augusto de Carvalho Neves"
+              ],
+              [
+                "lang",
+                {},
+                "language-tag",
+                "pt"
+              ]
+            ]
+          ],
+          "roles": [
+            "administrative"
+          ],
+          "events": [
+            {
+              "eventAction": "registration",
+              "eventDate": "1997-12-17T12:00:00Z"
+            },
+            {
+              "eventAction": "last changed",
+              "eventDate": "2026-12-02T14:23:24Z"
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "eventAction": "registration",
+          "eventDate": "2005-05-23T12:00:00Z"
+        },
+        {
+          "eventAction": "last changed",
+          "eventDate": "2020-07-02T22:31:55Z"
+        }
+      ],
+      "links": [
+        {
+          "value": "https://rdap.registro.br/entity/05506560000136",
+          "rel": "self",
+          "href": "https://rdap.registro.br/entity/05506560000136",
+          "type": "application/rdap+json"
+        }
+      ],
+      "legalRepresentative": "Demi Getschko"
+    },
+    {
+      "objectClassName": "entity",
+      "handle": "FAN",
+      "vcardArray": [
+        "vcard",
+        [
+          [
+            "version",
+            {},
+            "text",
+            "4.0"
+          ],
+          [
+            "kind",
+            {},
+            "text",
+            "individual"
+          ],
+          [
+            "fn",
+            {},
+            "text",
+            "Frederico Augusto de Carvalho Neves"
+          ],
+          [
+            "lang",
+            {},
+            "language-tag",
+            "pt"
+          ]
+        ]
+      ],
+      "roles": [
+        "technical",
+        "abuse"
+      ],
+      "events": [
+        {
+          "eventAction": "registration",
+          "eventDate": "1997-12-17T12:00:00Z"
+        },
+        {
+          "eventAction": "last changed",
+          "eventDate": "2026-12-02T14:23:24Z"
+        }
+      ]
+    }
+  ],
+  "remarks": [
+    {
+      "type": "object truncated due to server policy",
+      "description": [
+        "Some of the data in this object has been removed."
+      ]
+    }
+  ],
+  "nicbr_reverseDelegations": [
+    {
+      "startAddress": "200.160.0.0",
+      "endAddress": "200.160.15.255",
+      "nameservers": [
+        {
+          "objectClassName": "nameserver",
+          "ldhName": "a.dns.br",
+          "events": [
+            {
+              "eventAction": "delegation check",
+              "eventDate": "2026-12-22T12:00:00Z",
+              "status": [
+                "ns aa"
+              ]
+            },
+            {
+              "eventAction": "last correct delegation check",
+              "eventDate": "2026-12-22T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "objectClassName": "nameserver",
+          "ldhName": "b.dns.br",
+          "events": [
+            {
+              "eventAction": "delegation check",
+              "eventDate": "2026-12-22T12:00:00Z",
+              "status": [
+                "ns aa"
+              ]
+            },
+            {
+              "eventAction": "last correct delegation check",
+              "eventDate": "2026-12-22T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "objectClassName": "nameserver",
+          "ldhName": "c.dns.br",
+          "events": [
+            {
+              "eventAction": "delegation check",
+              "eventDate": "2026-12-22T12:00:00Z",
+              "status": [
+                "ns aa"
+              ]
+            },
+            {
+              "eventAction": "last correct delegation check",
+              "eventDate": "2026-12-22T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "objectClassName": "nameserver",
+          "ldhName": "d.dns.br",
+          "events": [
+            {
+              "eventAction": "delegation check",
+              "eventDate": "2026-12-22T12:00:00Z",
+              "status": [
+                "ns aa"
+              ]
+            },
+            {
+              "eventAction": "last correct delegation check",
+              "eventDate": "2026-12-22T12:00:00Z"
+            }
+          ]
+        },
+        {
+          "objectClassName": "nameserver",
+          "ldhName": "e.dns.br",
+          "events": [
+            {
+              "eventAction": "delegation check",
+              "eventDate": "2026-12-22T12:00:00Z",
+              "status": [
+                "ns aa"
+              ]
+            },
+            {
+              "eventAction": "last correct delegation check",
+              "eventDate": "2026-12-22T12:00:00Z"
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "eventAction": "registration",
+          "eventDate": "2007-01-30T16:31:46Z"
+        },
+        {
+          "eventAction": "last changed",
+          "eventDate": "2007-01-30T16:31:46Z"
+        }
+      ],
+      "secureDNS": {
+        "delegationSigned": true,
+        "dsData": [
+          {
+            "zone": "0.160.200.in-addr.arpa",
+            "keyTag": 40377,
+            "algorithm": 13,
+            "digest": "026913F691328299B0776074825AF4DB9BB8B8127298480E0DBF9BCCE58533CB",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "1.160.200.in-addr.arpa",
+            "keyTag": 15445,
+            "algorithm": 13,
+            "digest": "548199C6CE463E7CC630C793EBE38EE402851C0980C94140F6ACD3362E9EA42A",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "10.160.200.in-addr.arpa",
+            "keyTag": 42502,
+            "algorithm": 13,
+            "digest": "73E7ACF717AC0E2FFE654AA3304D6B4F9A914703795AB82433E67BE5CF418FC8",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "11.160.200.in-addr.arpa",
+            "keyTag": 4253,
+            "algorithm": 13,
+            "digest": "5AE2A1F01A72A10A4DC4D707DC0F2D762D43BE12DAE29D4B37B44FA6D5D3276A",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "12.160.200.in-addr.arpa",
+            "keyTag": 13556,
+            "algorithm": 13,
+            "digest": "744EADB38D2CCD63FD058BE631648800C1B847BCD2DD05FFC1F16F781ACD7779",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "13.160.200.in-addr.arpa",
+            "keyTag": 64620,
+            "algorithm": 13,
+            "digest": "C8E3568335AFDC79FF5D63D83FED26298F617D18A8BEB6FCF1F16DBEEC2EC1A7",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "14.160.200.in-addr.arpa",
+            "keyTag": 23152,
+            "algorithm": 13,
+            "digest": "D6C72E60C0C59A700F39CA14F01B34B6104CBEE48B533AE21B72BE309D95580D",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "15.160.200.in-addr.arpa",
+            "keyTag": 63955,
+            "algorithm": 13,
+            "digest": "378B68DFCD080C0ED27685F2F0224316FCABA80A23C6EF30F5B085693A87C7F4",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "2.160.200.in-addr.arpa",
+            "keyTag": 57061,
+            "algorithm": 13,
+            "digest": "4FAFB79A784F219BA59C0743E7E678A4381DC6BB599A7221FBA70D24735D3F7D",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "3.160.200.in-addr.arpa",
+            "keyTag": 2081,
+            "algorithm": 13,
+            "digest": "FE0C1BFF9A8006FD8D8C1AECA3F039C7DAAA16F416E28D2088089A04BD023A50",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "4.160.200.in-addr.arpa",
+            "keyTag": 18509,
+            "algorithm": 13,
+            "digest": "6603EBCDD03A75F1C2A1FFFBA364F3BCD5B74F818CAC1F5D9DD8F1DA8C490BB6",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "5.160.200.in-addr.arpa",
+            "keyTag": 6007,
+            "algorithm": 13,
+            "digest": "F4B57FBF011F37FEE1ECE991669ECBD13AD57AE330C3189C357CAA61E787565D",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "6.160.200.in-addr.arpa",
+            "keyTag": 23107,
+            "algorithm": 13,
+            "digest": "F05ACF5B8CD0CD8F0754307E37EBA79840E032C20B1AF1F9FA3D5E1E377ED675",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "7.160.200.in-addr.arpa",
+            "keyTag": 41905,
+            "algorithm": 13,
+            "digest": "B838880A47EEADBDA8BDBCBC3F7C84439353F2A6C45A579CAD47E1D50E2137AA",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "8.160.200.in-addr.arpa",
+            "keyTag": 33800,
+            "algorithm": 13,
+            "digest": "98DD749C0883C7A13568D6E861D596E82A7B58F863EAB2E7633D3D12A83CAA2A",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          },
+          {
+            "zone": "9.160.200.in-addr.arpa",
+            "keyTag": 8144,
+            "algorithm": 13,
+            "digest": "66640C78C0798C1F2538337EBC8285ADCEDDEA3DE79973847A2C058B60A82BB6",
+            "digestType": 2,
+            "events": [
+              {
+                "eventAction": "delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z",
+                "status": [
+                  "ds ok"
+                ]
+              },
+              {
+                "eventAction": "last correct delegation sign check",
+                "eventDate": "2026-12-22T12:00:00Z"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "leasing": false,
+  "rdapConformance": [
+    "rdap_level_0",
+    "nicbr_level_0",
+    "cidr0"
+  ],
+  "port43": "whois.registro.br",
+  "cidr0_cidrs": [
+    {
+      "length": "20",
+      "v4prefix": "200.160.0.0"
+    }
+  ]
+}

@@ -25,7 +25,7 @@ func (c *Client) hop(ctx context.Context, server, queryDomain, tld string) Hop {
 		Err:     err,
 	}
 	if err == nil {
-		h.Fields = parse.Parse(raw, tld)
+		h.Fields = parse.Parse(decodeText(server, raw), tld)
 	}
 	return h
 }
@@ -229,8 +229,9 @@ func (c *Client) ipHop(ctx context.Context, server, query string) Hop {
 		Err:     err,
 	}
 	if err == nil {
-		h.Fields = parse.Parse(raw, "")
-		ipf := parse.ParseIP(raw)
+		text := decodeText(server, raw)
+		h.Fields = parse.Parse(text, "")
+		ipf := parse.ParseIP(text)
 		h.IPFields = &ipf
 	}
 	return h
@@ -289,8 +290,9 @@ func (c *Client) asnHop(ctx context.Context, server, query string) Hop {
 		Err:     err,
 	}
 	if err == nil {
-		h.Fields = parse.Parse(raw, "")
-		asnf := parse.ParseASN(raw)
+		text := decodeText(server, raw)
+		h.Fields = parse.Parse(text, "")
+		asnf := parse.ParseASN(text)
 		h.ASNFields = &asnf
 	}
 	return h

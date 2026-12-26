@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -489,6 +490,25 @@ type CIDR0 struct {
 	V4Prefix string `json:"v4prefix"`
 	V6Prefix string `json:"v6prefix"`
 	Length   int    `json:"length"`
+}
+
+// UnmarshalJSON accepts a length written as a string, as registro.br does
+// ({"length":"20"}). An entry it cannot read is left empty, so that it does
+// not cost the rest of the document.
+func (c *CIDR0) UnmarshalJSON(b []byte) error {
+	*c = CIDR0{}
+	var v struct {
+		V4Prefix string      `json:"v4prefix"`
+		V6Prefix string      `json:"v6prefix"`
+		Length   json.Number `json:"length"` // takes a number or a string holding one
+	}
+	if json.Unmarshal(b, &v) != nil {
+		return nil
+	}
+	if n, err := strconv.Atoi(v.Length.String()); err == nil {
+		*c = CIDR0{V4Prefix: v.V4Prefix, V6Prefix: v.V6Prefix, Length: n}
+	}
+	return nil
 }
 
 // Prefix renders the entry as standard CIDR notation ("8.8.8.0/24"),

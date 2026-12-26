@@ -15,6 +15,14 @@ follows [Semantic Versioning](https://semver.org/).
 - `summary.sourcesFailed` and `summary.incomplete` in JSON, for IPs and ASNs
   as well.
 
+### Fixed
+- An RDAP answer that writes a network's prefix length as a string, as
+  registro.br does for Brazilian IP addresses, is no longer rejected whole.
+- Accented names from the registro.br and RIPE WHOIS servers, which answer in
+  ISO 8859-1, are no longer garbled (`N�cleo` is `Núcleo`).
+- An accented letter that LACNIC's WHOIS server has itself lost is not
+  reported as a conflict.
+
 ## [0.17.0] - 2026-12-26
 
 Warns only about conflicts that matter, and makes JSON output easier for
