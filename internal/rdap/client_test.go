@@ -157,6 +157,9 @@ func TestClientDomain_RateLimitedGivesUp(t *testing.T) {
 	if malformed.StatusCode != http.StatusTooManyRequests {
 		t.Errorf("StatusCode = %d, want 429", malformed.StatusCode)
 	}
+	if msg := err.Error(); !strings.Contains(msg, "rate-limited") || strings.Contains(msg, "malformed") {
+		t.Errorf("error = %q, want it to say rate-limited", msg)
+	}
 }
 
 func TestClientDomain_NonJSONBody(t *testing.T) {

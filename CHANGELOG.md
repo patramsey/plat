@@ -6,6 +6,26 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** an AS number that RIPE or APNIC has not assigned, such as
+  AS31591, is reported as not found (exit 1). It was a failed lookup (exit 3),
+  because the answer describes only the block the number is in.
+- **Breaking:** a free `.sn` name is reported as not found (exit 1), on its
+  WHOIS server's word. Its RDAP address does not serve RDAP, and counted as a
+  failed source (exit 3); it is now `unavailable`.
+
+### Fixed
+- `cidr` lists every block of a network that takes more than one, in order.
+  RDAP's first was shown alone, which for `135.194.105.164` was
+  `135.186.0.0/15`, a block without that address in it.
+- WHOIS for Japanese and Korean addresses and ASNs is read from the national
+  registry's record, as RDAP's is, and not from APNIC's wider one. About half
+  of the addresses tried reported false conflicts.
+- ARIN's `Reallocated` is the same network type as RDAP's `ALLOCATION`, not a
+  conflict.
+- `-v` says that an RDAP server rate-limited the query, not that its response
+  was malformed.
+
 ## [0.18.3] - 2026-12-26
 
 Fixes WHOIS lookups of ASNs that ARIN registers in blocks.

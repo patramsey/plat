@@ -127,9 +127,10 @@ func fromASNWHOIS(result *whois.Result) []source.ASNSourceRecord {
 	}
 	meta := model.SourceResult{Source: model.SourceRegistryWHOIS, Latency: hop.Latency, Raw: []byte(hop.Raw)}
 	sr := fromASNHop(meta, hop)
-	if hop.Err == nil && hop.Fields.NotFound {
+	if hop.Err == nil && (hop.Fields.NotFound || hop.ASNFields != nil && hop.ASNFields.Unassigned) {
 		sr.Meta.OK = false
 		sr.Meta.NotFound = true
+		sr.Meta.Err = ""
 		sr.Present = false
 	}
 	return []source.ASNSourceRecord{sr}

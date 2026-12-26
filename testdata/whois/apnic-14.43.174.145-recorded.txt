@@ -1,0 +1,75 @@
+inetnum:        14.32.0.0 - 14.63.255.255
+netname:        KORNET
+descr:          Korea Telecom
+country:        KR
+admin-c:        IM667-AP
+tech-c:         IM667-AP
+status:         ALLOCATED PORTABLE
+mnt-by:         MNT-KRNIC-AP
+mnt-irt:        IRT-KRNIC-KR
+last-modified:  2025-11-03T08:14:01Z
+source:         APNIC
+
+irt:            IRT-KRNIC-KR
+address:        9, Jinheung-gil, Naju-si, Jeollanam-do
+e-mail:         irt@nic.or.kr
+abuse-mailbox:  irt@nic.or.kr
+admin-c:        IM574-AP
+tech-c:         IM574-AP
+auth:           # Filtered
+remarks:        irt@nic.or.kr was validated on 2020-04-09
+mnt-by:         MNT-KRNIC-AP
+last-modified:  2026-11-25T06:02:51Z
+source:         APNIC
+
+person:         IP Manager
+address:        90 Buljeong-ro, Bundang-gu, Seongnam-si, Gyeonggi-do
+country:        KR
+phone:          +82-2-500-6630
+e-mail:         kornet_ip@kt.com
+nic-hdl:        IM667-AP
+mnt-by:         MNT-KRNIC-AP
+last-modified:  2026-11-02T00:04:12Z
+source:         APNIC
+
+% Information related to '14.32.0.0 - 14.63.255.255'
+
+inetnum:        14.32.0.0 - 14.63.255.255
+netname:        KORNET-KR
+descr:          Korea Telecom
+country:        KR
+admin-c:        IA9-KR
+tech-c:         IM9-KR
+status:         ALLOCATED PORTABLE
+mnt-by:         MNT-KRNIC-AP
+mnt-irt:        IRT-KRNIC-KR
+remarks:        This information has been partially mirrored by APNIC from
+remarks:        KRNIC. To obtain more specific information, please use the
+remarks:        KRNIC whois server at whois.kisa.or.kr.
+source:         KRNIC
+
+person:         IP Manager
+address:        90 Buljeong-ro, Bundang-gu, Seongnam-si, Gyeonggi-do
+address:        KT Head Office
+country:        KR
+phone:          +82-2-500-6630
+e-mail:         kornet_ip@kt.com
+nic-hdl:        IA9-KR
+mnt-by:         MNT-KRNIC-AP
+remarks:        This information has been partially mirrored by APNIC from
+remarks:        KRNIC. To obtain more specific information, please use the
+remarks:        KRNIC whois server at whois.kisa.or.kr.
+source:         KRNIC
+
+person:         IP Manager
+address:        90 Buljeong-ro, Bundang-gu, Seongnam-si, Gyeonggi-do
+address:        KT Head Office
+country:        KR
+phone:          +82-2-500-6630
+e-mail:         kornet_ip@kt.com
+nic-hdl:        IM9-KR
+mnt-by:         MNT-KRNIC-AP
+remarks:        This information has been partially mirrored by APNIC from
+remarks:        KRNIC. To obtain more specific information, please use the
+remarks:        KRNIC whois server at whois.kisa.or.kr.
+source:         KRNIC

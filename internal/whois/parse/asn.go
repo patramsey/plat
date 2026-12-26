@@ -13,6 +13,10 @@ type ASNFields struct {
 	Number string
 	Name   string
 	Type   string
+
+	// Unassigned reports that the RIR answered with the block it assigns
+	// the number from and no record of the number itself.
+	Unassigned bool
 }
 
 // asnFields maps the lowercased WHOIS key to the setter/getter pair for the
@@ -104,6 +108,7 @@ func ParseASN(raw string) ASNFields {
 	inASBlock := false
 	inAutNum := false
 	fromAutNum := map[string]bool{}
+	sawASBlock, sawAutNum, foreignBlock := false, false, false
 	for _, line := range strings.Split(raw, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
@@ -123,12 +128,19 @@ func ParseASN(raw string) ASNFields {
 
 		switch key {
 		case "as-block":
-			inASBlock = true
+			inASBlock, sawASBlock = true, true
 		case "aut-num":
 			inASBlock = false
-			inAutNum = true
+			inAutNum, sawAutNum = true, true
+			// APNIC follows its own record of a Korean ASN with KRNIC's,
+			// which is the one RDAP gives. What the later record says
+			// wins; the rest, such as the date, stays.
+			clear(fromAutNum)
 		}
 		if inASBlock {
+			// RIPE's "ASN block not managed by the RIPE NCC" says nothing
+			// about whether another RIR has assigned the number.
+			foreignBlock = foreignBlock || key == "descr" && strings.Contains(val, "not managed by")
 			continue
 		}
 
@@ -192,5 +204,6 @@ func ParseASN(raw string) ASNFields {
 	if f.OrgName == "" {
 		f.OrgName = f.descr
 	}
+	f.Unassigned = sawASBlock && !sawAutNum && !foreignBlock
 	return f
 }

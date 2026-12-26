@@ -28,6 +28,7 @@ func FromRDAP(src model.SourceID, result *rdap.Result, latency time.Duration, fe
 		meta.OK = false
 		meta.Err = fetchErr.Error()
 		meta.NotFound = errors.Is(fetchErr, rdap.ErrDomainNotFound)
+		meta.Unavailable = errors.Is(fetchErr, rdap.ErrNoService)
 		return source.SourceRecord{Meta: meta}
 	}
 	if result == nil || result.Domain == nil {

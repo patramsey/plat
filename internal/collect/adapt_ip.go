@@ -2,6 +2,7 @@ package collect
 
 import (
 	"net/netip"
+	"slices"
 	"strings"
 
 	"github.com/patramsey/plat/internal/rdap"
@@ -38,9 +39,13 @@ func fromIPRDAP(meta model.SourceResult, resp *rdap.IPNetworkResponse) source.IP
 		RedactedFields: map[string]bool{},
 	}
 
-	if len(resp.CIDR0CIDRs) > 0 {
-		sr.CIDR = resp.CIDR0CIDRs[0].Prefix()
+	var cidrs []string
+	for _, c := range resp.CIDR0CIDRs {
+		if p := c.Prefix(); p != "" {
+			cidrs = append(cidrs, p)
+		}
 	}
+	sr.CIDR = orderCIDRs(strings.Join(cidrs, ", "))
 
 	// Unlike a domain's status list (RFC 8056 EPP vocabulary), an IP
 	// network's status is RIR-specific vocabulary (RIPE's "ASSIGNED PA",
@@ -154,7 +159,7 @@ func fromIPHop(meta model.SourceResult, hop whois.Hop) source.IPSourceRecord {
 		Type:           whoisNetType(f.NetType),
 		StartAddress:   start,
 		EndAddress:     end,
-		CIDR:           cidr,
+		CIDR:           orderCIDRs(cidr),
 		ParentHandle:   parentHandleFromWHOIS(f.Parent),
 		Country:        f.Country,
 		OrgID:          f.OrgID,
@@ -258,6 +263,26 @@ func rangeAndCIDRFromNetRange(netRange, cidr string) (start, end, cidrOut string
 	return start, end, cidr
 }
 
+// orderCIDRs sorts a comma-separated CIDR list by address. A range that is
+// not one block takes several CIDRs, and ARIN's WHOIS lists them in no
+// particular order, unlike its RDAP. A list it cannot read is returned as
+// it is.
+func orderCIDRs(list string) string {
+	parts := strings.Split(list, ",")
+	prefixes := make([]netip.Prefix, len(parts))
+	for i, p := range parts {
+		var err error
+		if prefixes[i], err = netip.ParsePrefix(strings.TrimSpace(p)); err != nil {
+			return list
+		}
+	}
+	slices.SortFunc(prefixes, func(a, b netip.Prefix) int { return a.Addr().Compare(b.Addr()) })
+	for i, p := range prefixes {
+		parts[i] = p.String()
+	}
+	return strings.Join(parts, ", ")
+}
+
 // lastAddr computes a masked prefix's last (broadcast, for IPv4)
 // address: its network address with every host bit set to 1, rather than
 // 0. p must already be masked (Prefix.Masked()) so the network bits it
@@ -309,13 +334,16 @@ func parentHandleFromWHOIS(raw string) string {
 }
 
 // whoisNetType maps an ARIN WHOIS NetType to ARIN RDAP's name for the same
-// type, so the two sources compare equal. Only "Reassigned" differs by
-// more than case: RDAP calls it "ASSIGNMENT" (verified on
-// NET-12-0-0-0-2, NET-24-0-0-0-2 and NET-199-0-0-0-2). Every other value
-// passes through unchanged.
+// type, so the two sources compare equal. Two differ by more than case:
+// RDAP calls "Reassigned" "ASSIGNMENT" (verified on NET-12-0-0-0-2,
+// NET-24-0-0-0-2 and NET-199-0-0-0-2) and "Reallocated" "ALLOCATION"
+// (NET-7-0-0-0-2). Every other value passes through unchanged.
 func whoisNetType(t string) string {
-	if strings.EqualFold(t, "Reassigned") {
+	switch {
+	case strings.EqualFold(t, "Reassigned"):
 		return "ASSIGNMENT"
+	case strings.EqualFold(t, "Reallocated"):
+		return "ALLOCATION"
 	}
 	return t
 }
