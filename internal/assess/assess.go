@@ -127,3 +127,60 @@ func Hint(conflicts []model.Conflict, dash string) string {
 	}
 	return what + " hidden " + dash + " pass --conflicts to see details"
 }
+
+// Failures is how many of a lookup's sources did not answer.
+type Failures struct {
+	Failed, Total int
+	// Incomplete means the record may be missing something, conflicts
+	// included. It is false when the only failures are WHOIS servers whose
+	// RDAP counterpart answered: that is routine (of 30 well-known domains
+	// it was true of 18, all at the registrar) and RDAP carries the data.
+	Incomplete bool
+}
+
+// Sources counts the failures in sources. One with no service for the name
+// (Unavailable) could never have answered, so it is not counted at all.
+func Sources(sources []model.SourceResult) Failures {
+	answered := func(id model.SourceID) bool {
+		return slices.ContainsFunc(sources, func(s model.SourceResult) bool { return s.Source == id && s.OK })
+	}
+	var f Failures
+	for _, s := range sources {
+		if s.Unavailable {
+			continue
+		}
+		f.Total++
+		if s.OK || s.NotFound {
+			continue
+		}
+		f.Failed++
+		routine := s.Source == model.SourceRegistrarWHOIS && answered(model.SourceRegistrarRDAP) ||
+			s.Source == model.SourceRegistryWHOIS && answered(model.SourceRegistryRDAP)
+		f.Incomplete = f.Incomplete || !routine
+	}
+	return f
+}
+
+// String words f, or is "" when nothing failed.
+func (f Failures) String() string {
+	if f.Failed == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d of %s failed", f.Failed, plural(f.Total, "source"))
+}
+
+// Summary is String when the record may be incomplete, and "" otherwise.
+func (f Failures) Summary() string {
+	if !f.Incomplete {
+		return ""
+	}
+	return f.String()
+}
+
+// Hint is the line pointing at -v, or "" when nothing failed.
+func (f Failures) Hint(dash string) string {
+	if f.Failed == 0 {
+		return ""
+	}
+	return f.String() + " " + dash + " pass -v to see why"
+}

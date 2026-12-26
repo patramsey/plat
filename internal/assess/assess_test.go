@@ -79,3 +79,29 @@ func TestMinorFields(t *testing.T) {
 		}
 	}
 }
+
+func TestSources(t *testing.T) {
+	const rr, gr, rw, gw = model.SourceRegistrarRDAP, model.SourceRegistryRDAP, model.SourceRegistrarWHOIS, model.SourceRegistryWHOIS
+	ok := func(id model.SourceID) model.SourceResult { return model.SourceResult{Source: id, OK: true} }
+	bad := func(id model.SourceID) model.SourceResult { return model.SourceResult{Source: id, Err: "timeout"} }
+	for _, tt := range []struct {
+		name                string
+		sources             []model.SourceResult
+		wantHint, wantShort string
+	}{
+		{"all answered", []model.SourceResult{ok(gr), ok(rr), ok(gw), {Source: rw, NotFound: true}}, "", ""},
+		{"no service is not a failure", []model.SourceResult{ok(gr), {Source: gw, Unavailable: true, Err: "retired"}}, "", ""},
+		{"WHOIS behind RDAP is routine", []model.SourceResult{ok(gr), ok(rr), ok(gw), bad(rw)}, "1 of 4 sources failed -- pass -v to see why", ""},
+		{"both of the registrar's", []model.SourceResult{ok(gr), bad(rr), ok(gw), bad(rw)}, "2 of 4 sources failed -- pass -v to see why", "2 of 4 sources failed"},
+		{"RDAP, though WHOIS answered", []model.SourceResult{bad(gr), ok(gw)}, "1 of 2 sources failed -- pass -v to see why", "1 of 2 sources failed"},
+		{"WHOIS with RDAP not tried", []model.SourceResult{ok(gw), bad(rw)}, "1 of 2 sources failed -- pass -v to see why", "1 of 2 sources failed"},
+	} {
+		f := Sources(tt.sources)
+		if got := f.Hint("--"); got != tt.wantHint {
+			t.Errorf("%s: Hint = %q, want %q", tt.name, got, tt.wantHint)
+		}
+		if got := f.Summary(); got != tt.wantShort {
+			t.Errorf("%s: Summary = %q, want %q", tt.name, got, tt.wantShort)
+		}
+	}
+}

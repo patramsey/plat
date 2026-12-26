@@ -142,11 +142,13 @@ func Render(w io.Writer, r model.Record, opts Options) error {
 
 	if opts.Verbose {
 		writeSources(&b, th, innerWidth, r.Sources, opts.NotQueried, opts.NotQueriedReason)
+	} else {
+		writeHint(&b, th, innerWidth, assess.Sources(r.Sources).Hint("—"))
 	}
 	if opts.ShowConflicts {
 		writeConflicts(&b, th, innerWidth, r.Conflicts)
 	} else {
-		writeConflictsHint(&b, th, innerWidth, r.Conflicts)
+		writeHint(&b, th, innerWidth, assess.Hint(r.Conflicts, "—"))
 	}
 	writeRedacted(&b, th, innerWidth, r.Redacted)
 	writeLifecycle(&b, th, innerWidth, r.Lifecycle)
@@ -193,6 +195,9 @@ func QuietSummary(r model.Record) string {
 	if minor != "" {
 		parts = append(parts, minor)
 	}
+	if failed := assess.Sources(r.Sources).Summary(); failed != "" {
+		parts = append(parts, failed)
+	}
 	return strings.Join(parts, " · ")
 }
 
@@ -222,6 +227,9 @@ func buildSummary(th Theme, r model.Record) string {
 	}
 	if minor != "" {
 		parts = append(parts, th.Muted.Render(minor))
+	}
+	if failed := assess.Sources(r.Sources).Summary(); failed != "" {
+		parts = append(parts, th.Warn.Render(failed))
 	}
 	if len(parts) == 0 {
 		return ""

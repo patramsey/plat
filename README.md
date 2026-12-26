@@ -35,6 +35,7 @@ where sources disagree.
 - [Output & Provenance](#output--provenance)
   - [Source codes](#source-codes)
   - [Conflicts](#conflicts)
+  - [Failed sources](#failed-sources)
   - [Redaction and contacts](#redaction-and-contacts)
   - [Lifecycle](#lifecycle)
   - [Human view vs. JSON](#human-view-vs-json)
@@ -320,6 +321,15 @@ conflict. The exceptions:
 - **Expires** is the earliest disputed date, since assuming more time than
   you have is the riskier mistake.
 - **Updated** is the most recent date any source gives.
+
+### Failed sources
+
+A record can be built from some sources while others fail. A line at the
+bottom says how many failed, and `-v` shows why. If the record may be
+incomplete, the top summary and `-q` say so too (`2 of 4 sources failed`):
+no conflicts then may only mean that a source did not answer. A failed WHOIS
+server whose RDAP counterpart answered is routine and stays out of the
+summary.
 
 ### Redaction and contacts
 

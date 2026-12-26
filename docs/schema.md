@@ -49,14 +49,21 @@ result can be matched to its question: `www.example.com` gives a record for
 `example.com`, and an IP address gives its netblock. The Go library omits it
 for a `Result` with no `Input`.
 
-`summary` is what plat concludes from a domain record rather than what a
-source reported, so it has no `sources`. Each key is omitted when there is
-nothing to conclude, and the whole object when both are:
+`summary` is what plat concludes from a record rather than what a source
+reported, so it has no `sources`. Each key is omitted when there is nothing
+to conclude, and the whole object when all are. IP and ASN records have only
+the last two:
 
 - `state` is `locked` (a transfer, update, delete or renew lock) or `atRisk`
   (on hold, inactive or being deleted). `atRisk` wins when both apply.
 - `expiresInDays` is the whole days from the time of the lookup until
   `expires`, rounded down: `0` in the last day, negative once expired.
+- `sourcesFailed` is how many of `sources[]` failed: not `ok`, `notFound` or
+  `unavailable`.
+- `incomplete` is `true` when a failure may have cost something, so that a
+  missing field or an empty `conflicts` proves nothing. It is omitted when
+  the only failures are WHOIS servers whose RDAP counterpart answered, which
+  is common.
 
 ## Field shapes
 

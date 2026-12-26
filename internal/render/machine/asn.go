@@ -11,6 +11,7 @@ type asnRecordView struct {
 	SchemaVersion int             `json:"schemaVersion"`
 	ObjectType    string          `json:"objectType"`
 	Input         string          `json:"input,omitempty"`
+	Summary       *summaryView    `json:"summary,omitempty"`
 	Handle        *fieldValue     `json:"handle,omitempty"`
 	Name          *fieldValue     `json:"name,omitempty"`
 	Type          *fieldValue     `json:"type,omitempty"`
@@ -31,6 +32,7 @@ func buildASNView(r model.ASNRecord, opts Options) asnRecordView {
 		SchemaVersion: SchemaVersion,
 		ObjectType:    "asn",
 		Input:         opts.Input,
+		Summary:       sourcesSummary(r.Sources).orNil(),
 		Handle:        stringFieldView(r.Handle),
 		Name:          stringFieldView(r.Name),
 		Type:          stringFieldView(r.Type),
