@@ -46,11 +46,13 @@ func RenderASN(w io.Writer, r model.ASNRecord, opts Options) error {
 
 	if opts.Verbose {
 		writeSources(&b, th, innerWidth, r.Sources, opts.NotQueried, opts.NotQueriedReason)
+	} else {
+		writeHint(&b, th, innerWidth, assess.Sources(r.Sources).Hint("—"))
 	}
 	if opts.ShowConflicts {
 		writeConflicts(&b, th, innerWidth, r.Conflicts)
 	} else {
-		writeConflictsHint(&b, th, innerWidth, r.Conflicts)
+		writeHint(&b, th, innerWidth, assess.Hint(r.Conflicts, "—"))
 	}
 	writeRedacted(&b, th, innerWidth, r.Redacted)
 

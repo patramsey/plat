@@ -6,6 +6,15 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- A record says when some of its sources failed, where only `-v` did before:
+  "2 of 4 sources failed" in the summary and `-q` when the record may be
+  incomplete, and otherwise a line at the bottom. A failed WHOIS server whose
+  RDAP counterpart answered is left out of the summary, since it is routine:
+  18 of 30 well-known domains had one.
+- `summary.sourcesFailed` and `summary.incomplete` in JSON, for IPs and ASNs
+  as well.
+
 ## [0.17.0] - 2026-12-26
 
 Warns only about conflicts that matter, and makes JSON output easier for

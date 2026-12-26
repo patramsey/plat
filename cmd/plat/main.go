@@ -28,6 +28,7 @@ import (
 	"github.com/charmbracelet/colorprofile"
 
 	"github.com/patramsey/plat"
+	"github.com/patramsey/plat/internal/assess"
 	"github.com/patramsey/plat/internal/clipboard"
 	"github.com/patramsey/plat/internal/diff"
 	"github.com/patramsey/plat/internal/domain"
@@ -1089,7 +1090,7 @@ func lookupOneIP(ctx context.Context, stdout, stderr io.Writer, client *plat.Cli
 			return 3
 		}
 		if opts.shared != nil {
-			*opts.shared = ipQuietSummary(record) + "\n"
+			*opts.shared = withFailures(ipQuietSummary(record), record.Sources) + "\n"
 			if !opts.Quiet {
 				*opts.shared = plain.ShareIP(cmp.Or(record.CIDR.Value, q.Input), record)
 			}
@@ -1142,7 +1143,7 @@ func lookupOneASN(ctx context.Context, stdout, stderr io.Writer, client *plat.Cl
 			return 3
 		}
 		if opts.shared != nil {
-			*opts.shared = asnQuietSummary(record) + "\n"
+			*opts.shared = withFailures(asnQuietSummary(record), record.Sources) + "\n"
 			if !opts.Quiet {
 				*opts.shared = plain.ShareASN(cmp.Or(record.Handle.Value, q.Input), record)
 			}
@@ -1279,7 +1280,7 @@ func renderRecord(w io.Writer, format render.Format, record model.Record, name s
 // something-identifying behavior for a quiet summary with nothing to say.
 func renderIPRecord(w io.Writer, format render.Format, rec model.IPRecord, raw, verbose, showConflicts, quiet bool, ui uiConfig) error {
 	if quiet && !render.IsMachine(format) {
-		_, err := fmt.Fprintln(w, ipQuietSummary(rec))
+		_, err := fmt.Fprintln(w, withFailures(ipQuietSummary(rec), rec.Sources))
 		return err
 	}
 	switch format {
@@ -1292,6 +1293,15 @@ func renderIPRecord(w io.Writer, format render.Format, rec model.IPRecord, raw, 
 	default: // FormatPlain
 		return plain.RenderIP(w, rec, plain.Options{Width: ui.Width, Verbose: verbose, ShowConflicts: showConflicts, NotQueried: ui.NotQueriedRIR, NotQueriedReason: ui.NotQueriedRIRReason})
 	}
+}
+
+// withFailures adds to an IP or ASN's -q line that the record may be
+// incomplete; a domain's gets it from human.QuietSummary.
+func withFailures(line string, sources []model.SourceResult) string {
+	if failed := assess.Sources(sources).Summary(); failed != "" {
+		return line + " · " + failed
+	}
+	return line
 }
 
 // ipQuietSummary builds -q's one-line "<cidr> · <org name>" summary for an
@@ -1321,7 +1331,7 @@ func ipQuietSummary(rec model.IPRecord) string {
 // those either), so it degrades the same way ipQuietSummary does.
 func renderASNRecord(w io.Writer, format render.Format, rec model.ASNRecord, raw, verbose, showConflicts, quiet bool, ui uiConfig) error {
 	if quiet && !render.IsMachine(format) {
-		_, err := fmt.Fprintln(w, asnQuietSummary(rec))
+		_, err := fmt.Fprintln(w, withFailures(asnQuietSummary(rec), rec.Sources))
 		return err
 	}
 	switch format {

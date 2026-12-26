@@ -26,6 +26,9 @@ Records go to stdout, one JSON object per line, in input order.
 - `summary.state` is `locked` or `atRisk` (on hold or being deleted). No key
   means neither.
 - `summary.expiresInDays` is negative once the domain has expired.
+- `summary.incomplete` means a source that matters failed. Say so, and do not
+  read a missing field or an empty `conflicts` as a finding. Retrying may
+  help. Without it, ignore failed entries in `sources[]`.
 - Values are wrapped: `.registrar.name.value`, `.expires.value`,
   `.nameservers.value[]`, `.org.name.value`. An absent key means no source
   gave one, which is not the same as "no": without `dnssec`, say it is

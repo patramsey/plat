@@ -18,6 +18,7 @@ type ipRecordView struct {
 	SchemaVersion int             `json:"schemaVersion"`
 	ObjectType    string          `json:"objectType"`
 	Input         string          `json:"input,omitempty"`
+	Summary       *summaryView    `json:"summary,omitempty"`
 	Handle        *fieldValue     `json:"handle,omitempty"`
 	Name          *fieldValue     `json:"name,omitempty"`
 	Type          *fieldValue     `json:"type,omitempty"`
@@ -52,6 +53,7 @@ func buildIPView(r model.IPRecord, opts Options) ipRecordView {
 		SchemaVersion: SchemaVersion,
 		ObjectType:    "ip",
 		Input:         opts.Input,
+		Summary:       sourcesSummary(r.Sources).orNil(),
 		Handle:        stringFieldView(r.Handle),
 		Name:          stringFieldView(r.Name),
 		Type:          stringFieldView(r.Type),

@@ -67,11 +67,13 @@ type conflictView struct {
 	Values map[string]string `json:"values"`
 }
 
-// summaryView is what plat concludes from a domain record, as opposed to
+// summaryView is what plat concludes from a record, as opposed to
 // what a source reported. Each key is omitted when there is no conclusion.
 type summaryView struct {
 	State         string `json:"state,omitempty"`
 	ExpiresInDays *int   `json:"expiresInDays,omitempty"`
+	SourcesFailed int    `json:"sourcesFailed,omitempty"`
+	Incomplete    bool   `json:"incomplete,omitempty"`
 }
 
 type redactionView struct {
@@ -197,8 +199,22 @@ func buildRegistrarView(r model.RegistrarInfo) *registrarView {
 	return &registrarView{Name: name, IANAID: ianaID, URL: url, AbuseEmail: abuseEmail, AbusePhone: abusePhone}
 }
 
+// sourcesSummary is the whole of an IP or ASN record's summary, and the
+// start of a domain's.
+func sourcesSummary(sources []model.SourceResult) summaryView {
+	f := assess.Sources(sources)
+	return summaryView{SourcesFailed: f.Failed, Incomplete: f.Incomplete}
+}
+
+func (v summaryView) orNil() *summaryView {
+	if v == (summaryView{}) {
+		return nil
+	}
+	return &v
+}
+
 func buildSummaryView(r model.Record, now time.Time) *summaryView {
-	var v summaryView
+	v := sourcesSummary(r.Sources)
 	switch assess.Status(r.Status.Value...) {
 	case assess.Locked:
 		v.State = "locked"
@@ -214,10 +230,7 @@ func buildSummaryView(r model.Record, now time.Time) *summaryView {
 		days := int(math.Floor(r.Expires.Value.Time.Sub(now).Hours() / 24))
 		v.ExpiresInDays = &days
 	}
-	if v == (summaryView{}) {
-		return nil
-	}
-	return &v
+	return v.orNil()
 }
 
 func buildView(r model.Record, opts Options) recordView {

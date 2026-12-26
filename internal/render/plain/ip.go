@@ -26,6 +26,8 @@ func RenderIP(w io.Writer, r model.IPRecord, opts Options) error {
 
 	if opts.Verbose {
 		writeSourcesBlock(tw, r.Sources, opts.NotQueried, opts.NotQueriedReason, opts.Width)
+	} else if hint := assess.Sources(r.Sources).Hint("--"); hint != "" {
+		_, _ = fmt.Fprintln(tw, hint)
 	}
 
 	if len(r.Conflicts) > 0 {

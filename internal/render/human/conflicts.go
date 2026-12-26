@@ -7,7 +7,6 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/patramsey/plat/internal/assess"
 	"github.com/patramsey/plat/model"
 )
 
@@ -30,8 +29,8 @@ func writeConflicts(b *strings.Builder, th Theme, width int, conflicts []model.C
 	}
 }
 
-// writeConflictsHint prints a single muted line pointing at --conflicts
-// when conflicts exist but Options.ShowConflicts is off — otherwise a
+// writeHint prints a single muted line, or nothing when hint is "". It
+// points at -v when a source failed, and at --conflicts when conflicts exist but Options.ShowConflicts is off — otherwise a
 // conflict is only visible via the top summary's count and each field's ⚠
 // marker, with no indication anywhere that a flag exists to see the actual
 // disagreeing values.
@@ -43,8 +42,7 @@ func writeConflicts(b *strings.Builder, th Theme, width int, conflicts []model.C
 // widest line and dragged its border out past the requested width —
 // wrapValue here fixes that the same way every other writer in this
 // package already degrades.
-func writeConflictsHint(b *strings.Builder, th Theme, width int, conflicts []model.Conflict) {
-	hint := assess.Hint(conflicts, "—")
+func writeHint(b *strings.Builder, th Theme, width int, hint string) {
 	if hint == "" {
 		return
 	}
