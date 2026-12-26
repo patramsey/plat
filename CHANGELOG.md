@@ -6,6 +6,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.3] - 2026-12-26
+
+Fixes WHOIS lookups of ASNs that ARIN registers in blocks.
+
 ### Fixed
 - WHOIS no longer says "not found" for an ASN that ARIN registers as part of a
   block, such as AS8075 (Microsoft, AS8068 to AS8075), or for AS1.
@@ -1015,7 +1019,8 @@ Initial public release.
   Homebrew tap.
 - Man pages and shell completions generated at build time.
 
-[Unreleased]: https://github.com/patramsey/plat/compare/v0.18.2...HEAD
+[Unreleased]: https://github.com/patramsey/plat/compare/v0.18.3...HEAD
+[0.18.3]: https://github.com/patramsey/plat/compare/v0.18.2...v0.18.3
 [0.18.2]: https://github.com/patramsey/plat/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/patramsey/plat/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/patramsey/plat/compare/v0.17.0...v0.18.0
