@@ -42,8 +42,7 @@ func TestBuildQuery(t *testing.T) {
 // A bare ARIN query for an address inside nested networks returns only a
 // one-line-per-network summary with no key/value record, which parsed to
 // an empty "ok" source. "n + " asks for the full record of every match.
-// It is for IP queries only: "n" means network, so an ASN or domain
-// query must stay bare.
+// It is for IP queries only: "n" means network.
 func TestBuildIPQuery(t *testing.T) {
 	for _, tt := range []struct{ server, want string }{
 		{"whois.arin.net", "n + 12.0.0.1"},
@@ -55,7 +54,20 @@ func TestBuildIPQuery(t *testing.T) {
 			t.Errorf("BuildIPQuery(%q) = %q, want %q", tt.server, got, tt.want)
 		}
 	}
-	if got := BuildQuery("whois.arin.net", "AS15169"); got != "AS15169" {
-		t.Errorf("BuildQuery(arin, AS15169) = %q, want the bare ASN", got)
+}
+
+// ARIN answers "AS725" with "No match found", because it registers
+// AS721-AS726 as one block; "a + 725" finds the block.
+func TestBuildASNQuery(t *testing.T) {
+	for _, tt := range []struct{ server, want string }{
+		{"whois.arin.net", "a + 725"},
+		{"whois.arin.net:43", "a + 725"},
+		{"whois.ripe.net", "AS725"},
+		{"whois.iana.org", "AS725"},
+		{"127.0.0.1:54321", "AS725"},
+	} {
+		if got := BuildASNQuery(tt.server, 725); got != tt.want {
+			t.Errorf("BuildASNQuery(%q) = %q, want %q", tt.server, got, tt.want)
+		}
 	}
 }

@@ -3,6 +3,7 @@ package whois
 import (
 	"net"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -34,7 +35,7 @@ func BuildQuery(server, domain string) string {
 // with no key/value record at all; "n + " asks for the full record of
 // every matching network (parse.ParseIP then keeps the most specific).
 // "n" restricts the query to networks, which is why this cannot live in
-// quirks: ARIN's ASN queries must stay bare.
+// quirks: an ASN query needs ARIN's "a" instead (BuildASNQuery).
 var ipQuirks = []Quirk{
 	{HostSuffix: "arin.net", Prefix: "n + "},
 }
@@ -42,6 +43,19 @@ var ipQuirks = []Quirk{
 // BuildIPQuery is BuildQuery for an IP-address query.
 func BuildIPQuery(server, addr string) string {
 	return applyQuirks(ipQuirks, server, addr)
+}
+
+// BuildASNQuery is BuildQuery for an autonomous-system query. The usual
+// form is "AS725", but ARIN matches that against a registration's first
+// number only, so an ASN inside a block (AS721-AS726) is "not found", and
+// it cannot tell what "AS1" means at all. "a + 725" asks for the full
+// record of the registration that covers the number.
+func BuildASNQuery(server string, asn uint32) string {
+	n := strconv.FormatUint(uint64(asn), 10)
+	if underHost(server, "arin.net") {
+		return "a + " + n
+	}
+	return BuildQuery(server, "AS"+n)
 }
 
 func applyQuirks(table []Quirk, server, domain string) string {

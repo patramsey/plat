@@ -38,7 +38,7 @@ func TestLatin1Answer(t *testing.T) {
 	c := &Client{Timeout: 2 * time.Second, Dial: testnet.Net{server: ln.Addr().String()}.Dial}
 	for name, h := range map[string]Hop{
 		"ip":  c.ipHop(context.Background(), server, "200.160.2.3"),
-		"asn": c.asnHop(context.Background(), server, "AS22548"),
+		"asn": c.asnHop(context.Background(), server, 22548),
 	} {
 		if h.Err != nil {
 			t.Fatalf("%s: %v", name, h.Err)

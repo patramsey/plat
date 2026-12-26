@@ -162,22 +162,19 @@ func fromASNHop(meta model.SourceResult, hop whois.Hop) source.ASNSourceRecord {
 	}
 	meta.OK = true
 
-	// Unlike WHOIS's IP netblock objects (which report a hyphenated
-	// "<start> - <end>" NetRange for the whole allocation), a WHOIS
-	// aut-num/ASNumber object describes exactly one ASN -- there is no
-	// separate start/end vocabulary to split apart the way fromIPHop
-	// splits NetRange. f.Number is used for both StartAutnum and
-	// EndAutnum so a single-ASN WHOIS hop compares equal to an RDAP
-	// autnum response whose startAutnum/endAutnum both equal the same
-	// queried ASN (the common case; only a block-level RDAP query would
-	// ever report a genuinely differing pair).
+	// An aut-num/ASNumber line names one ASN, or at ARIN a block of them
+	// ("721 - 726"). RDAP gives both as a start and an end, so do the same.
+	start, end := splitNetRange(f.Number)
+	if start == "" {
+		start, end = f.Number, f.Number
+	}
 	sr := source.ASNSourceRecord{
 		Meta:           meta,
 		Handle:         f.Handle,
 		Name:           f.Name,
 		Type:           f.Type,
-		StartAutnum:    f.Number,
-		EndAutnum:      f.Number,
+		StartAutnum:    start,
+		EndAutnum:      end,
 		Country:        f.Country,
 		OrgID:          f.OrgID,
 		AbuseEmail:     f.AbuseEmail,

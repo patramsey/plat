@@ -240,18 +240,15 @@ func (c *Client) ipHop(ctx context.Context, server, query string) Hop {
 
 // LookupASN performs IANA -> RIR referral chasing for asn. Like
 // LookupIP, there is no registrar hop: an autonomous system has no
-// registrar, so the chain stops at the RIR. The query string sent at
-// every hop is the bare number with its "AS" prefix (e.g. "AS15169") --
-// verified live against both whois.iana.org and whois.arin.net, which
-// each answer that form directly (ARIN's plain numeric form without the
-// prefix, e.g. "15169", returns no match at all).
+// registrar, so the chain stops at the RIR. See BuildASNQuery for the
+// query each server is sent.
 func (c *Client) LookupASN(ctx context.Context, asn uint32) (*Result, error) {
 	ctx = c.beginChain(ctx)
 	q := "AS" + strconv.FormatUint(uint64(asn), 10)
 	result := &Result{Domain: q}
 
 	if c.RIRServer != "" {
-		chain := rirChain(c.RIRServer, func(server string) Hop { return c.asnHop(ctx, server, q) })
+		chain := rirChain(c.RIRServer, func(server string) Hop { return c.asnHop(ctx, server, asn) })
 		result.Hops = append([]Hop{knownRoute(c.RIRServer)}, chain...)
 		if chain[len(chain)-1].Err != nil {
 			return result, fmt.Errorf("whois: all hops failed for %s", q)
@@ -259,12 +256,12 @@ func (c *Client) LookupASN(ctx context.Context, asn uint32) (*Result, error) {
 		return result, nil
 	}
 
-	ianaHop := c.asnHop(ctx, c.ianaServer(), q)
+	ianaHop := c.asnHop(ctx, c.ianaServer(), asn)
 	result.Hops = append(result.Hops, ianaHop)
 
 	if ianaHop.Err == nil && ianaHop.Fields.Refer != "" {
 		result.Hops = append(result.Hops, c.followReferral(ctx, ianaHop.Fields.Refer, func(ctx context.Context, server string) Hop {
-			return c.asnHop(ctx, server, q)
+			return c.asnHop(ctx, server, asn)
 		}))
 	}
 
@@ -279,9 +276,9 @@ func (c *Client) LookupASN(ctx context.Context, asn uint32) (*Result, error) {
 // asnHop is hop's ASN counterpart: it fills both Fields (so the referral
 // chain can still read "refer:"/"whois:") and ASNFields (the actual
 // payload), mirroring ipHop.
-func (c *Client) asnHop(ctx context.Context, server, query string) Hop {
+func (c *Client) asnHop(ctx context.Context, server string, asn uint32) Hop {
 	start := time.Now()
-	line := BuildQuery(server, query)
+	line := BuildASNQuery(server, asn)
 	raw, err := c.query(ctx, server, line)
 	h := Hop{
 		Server:  server,
