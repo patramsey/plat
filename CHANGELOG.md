@@ -6,6 +6,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-26
+
+Says when a record was built without some of its sources, and fixes lookups
+of Brazilian IP addresses. JSON only gains keys.
+
 ### Added
 - A record says when some of its sources failed, where only `-v` did before:
   "2 of 4 sources failed" in the summary and `-q` when the record may be
@@ -983,7 +988,8 @@ Initial public release.
   Homebrew tap.
 - Man pages and shell completions generated at build time.
 
-[Unreleased]: https://github.com/patramsey/plat/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/patramsey/plat/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/patramsey/plat/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/patramsey/plat/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/patramsey/plat/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/patramsey/plat/compare/v0.14.3...v0.15.0
