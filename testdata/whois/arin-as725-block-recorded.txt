@@ -1,0 +1,50 @@
+ASNumber:       721 - 726
+ASName:         DNIC-ASBLK-00721-00726
+ASHandle:       AS721
+RegDate:        
+Updated:        2025-09-12
+Ref:            https://rdap.arin.net/registry/autnum/721
+
+
+
+OrgName:        United States Department of Defense (DoD)
+OrgId:          USDDD
+Address:        3990 E. Broad Street
+City:           Columbus
+StateProv:      OH
+PostalCode:     43218
+Country:        US
+RegDate:        2007-01-12
+Updated:        2026-11-16
+Ref:            https://rdap.arin.net/registry/entity/USDDD
+
+
+OrgTechHandle: MIL-HSTMST-ARIN
+OrgTechName:   Network DoD
+OrgTechPhone:  +1-844-347-2457 
+OrgTechEmail:  disa.columbus.ns.mbx.hostmaster-dod-nic@mail.mil
+OrgTechRef:    https://rdap.arin.net/registry/entity/MIL-HSTMST-ARIN
+
+OrgAbuseHandle: MIL-HSTMST-ARIN
+OrgAbuseName:   Network DoD
+OrgAbusePhone:  +1-844-347-2457 
+OrgAbuseEmail:  disa.columbus.ns.mbx.hostmaster-dod-nic@mail.mil
+OrgAbuseRef:    https://rdap.arin.net/registry/entity/MIL-HSTMST-ARIN
+
+OrgNOCHandle: MIL-HSTMST-ARIN
+OrgNOCName:   Network DoD
+OrgNOCPhone:  +1-844-347-2457 
+OrgNOCEmail:  disa.columbus.ns.mbx.hostmaster-dod-nic@mail.mil
+OrgNOCRef:    https://rdap.arin.net/registry/entity/MIL-HSTMST-ARIN
+
+OrgRoutingHandle: MILRP1-ARIN
+OrgRoutingName:   MIL-RPKI-ARIN
+OrgRoutingPhone:  +1-667-893-0577 
+OrgRoutingEmail:  disa.columbus.ns.mbx.hostmaster-dod-nic@mail.mil
+OrgRoutingRef:    https://rdap.arin.net/registry/entity/MILRP1-ARIN
+
+OrgTechHandle: REGIS10-ARIN
+OrgTechName:   Registration
+OrgTechPhone:  +1-844-347-2457 
+OrgTechEmail:  disa.columbus.ns.mbx.arin-registrations@mail.mil
+OrgTechRef:    https://rdap.arin.net/registry/entity/REGIS10-ARIN

@@ -6,6 +6,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- WHOIS no longer says "not found" for an ASN that ARIN registers as part of a
+  block, such as AS8075 (Microsoft, AS8068 to AS8075), or for AS1.
+
 ## [0.18.2] - 2026-12-26
 
 Fixes who plat says holds an IP address or ASN, in two cases where it named a
