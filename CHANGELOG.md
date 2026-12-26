@@ -6,6 +6,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-26
+
+Corrects IP and ASN records, most of all Japanese and Korean ones. Two kinds
+of lookup now exit 1 where they exited 3.
+
 ### Changed
 - **Breaking:** an AS number that RIPE or APNIC has not assigned, such as
   AS31591, is reported as not found (exit 1). It was a failed lookup (exit 3),
@@ -1039,7 +1044,8 @@ Initial public release.
   Homebrew tap.
 - Man pages and shell completions generated at build time.
 
-[Unreleased]: https://github.com/patramsey/plat/compare/v0.18.3...HEAD
+[Unreleased]: https://github.com/patramsey/plat/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/patramsey/plat/compare/v0.18.3...v0.19.0
 [0.18.3]: https://github.com/patramsey/plat/compare/v0.18.2...v0.18.3
 [0.18.2]: https://github.com/patramsey/plat/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/patramsey/plat/compare/v0.18.0...v0.18.1
