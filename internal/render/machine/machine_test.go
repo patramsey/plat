@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"flag"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -57,7 +58,7 @@ func fullRecord() model.Record {
 
 func TestEncode_FullyPresentRecord(t *testing.T) {
 	var buf bytes.Buffer
-	if err := Encode(&buf, fullRecord(), Options{}); err != nil {
+	if err := Encode(&buf, fullRecord(), Options{Input: "www.example.com", Now: time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC)}); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	checkGolden(t, "full-record.json", buf.Bytes())
@@ -212,9 +213,39 @@ func TestEncodeNDJSON_MultipleRecords(t *testing.T) {
 	}
 }
 
+func TestEncode_SummaryAndMinor(t *testing.T) {
+	now := time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC)
+	rec := func(expires time.Time, conflict string, statuses ...string) model.Record {
+		src := []model.SourceID{model.SourceRegistryRDAP}
+		return model.Record{
+			Status:    model.Field[[]string]{Value: statuses, Sources: src},
+			Expires:   model.Field[model.TimeValue]{Value: model.TimeValue{Time: expires, Parsed: !expires.IsZero()}, Sources: src},
+			Conflicts: []model.Conflict{{Field: conflict}},
+		}
+	}
+	for _, tt := range []struct {
+		rec           model.Record
+		want, wantNot string
+	}{
+		{rec(now.Add(49*time.Hour), model.FieldUpdated, "clientTransferProhibited"), `"summary":{"state":"locked","expiresInDays":2}`, `"values":{}},`},
+		{rec(now.Add(time.Hour), model.FieldUpdated), `"summary":{"expiresInDays":0}`, "state"},
+		{rec(now.Add(-time.Hour), model.FieldUpdated, "clientHold"), `"summary":{"state":"atRisk","expiresInDays":-1}`, "locked"},
+		{rec(time.Time{}, model.FieldUpdated, "ok"), `{"field":"updated","minor":true,`, "summary"},
+		{rec(time.Time{}, model.FieldNameservers), `{"field":"nameservers","values"`, "minor"},
+	} {
+		var buf bytes.Buffer
+		if err := Encode(&buf, tt.rec, Options{Now: now}); err != nil {
+			t.Fatal(err)
+		}
+		if out := buf.String(); !strings.Contains(out, tt.want) || strings.Contains(out, tt.wantNot) {
+			t.Errorf("got %s\nwant %s and not %s", out, tt.want, tt.wantNot)
+		}
+	}
+}
+
 func TestEncodeError(t *testing.T) {
 	var buf bytes.Buffer
-	if err := EncodeError(&buf, "example.com", errDomainNotFoundForTest); err != nil {
+	if err := EncodeError(&buf, "example.com", "www.example.com", CodeNotFound, errDomainNotFoundForTest); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if !json.Valid(buf.Bytes()) {
@@ -224,6 +255,9 @@ func TestEncodeError(t *testing.T) {
 	_ = json.Unmarshal(buf.Bytes(), &decoded)
 	if decoded["domain"] != "example.com" {
 		t.Errorf("domain = %q, want %q", decoded["domain"], "example.com")
+	}
+	if decoded["input"] != "www.example.com" || decoded["code"] != "not_found" {
+		t.Errorf("input, code = %q, %q", decoded["input"], decoded["code"])
 	}
 	if decoded["error"] == "" {
 		t.Error("expected a non-empty error field")

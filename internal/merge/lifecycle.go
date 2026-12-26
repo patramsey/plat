@@ -17,7 +17,7 @@ const (
 // lifecycleStatusPriority maps each EPP status this package recognizes as
 // lifecycle-relevant to its model.LifecycleStage, in priority order --
 // checked top to bottom, first match wins. Mirrors
-// internal/render/human's domainVerdict "crit beats good" precedent: a
+// internal/assess's "at risk beats locked" precedent: a
 // more urgent/definitive stage wins over a stale or overlapping one if a
 // Record's Status somehow carries more than one at once.
 var lifecycleStatusPriority = []struct {

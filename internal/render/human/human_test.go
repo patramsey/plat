@@ -469,8 +469,8 @@ func TestRender_ConflictedFieldGetsMarkerByDefaultDetailHidden(t *testing.T) {
 			updatedLine = l
 		}
 	}
-	if !strings.Contains(updatedLine, "⚠") {
-		t.Errorf("expected the conflicted Updated row to carry a ⚠ marker, got: %q", updatedLine)
+	if !strings.Contains(updatedLine, "≠") || strings.Contains(updatedLine, "⚠") {
+		t.Errorf("expected the Updated row to carry the minor ≠ marker, not ⚠, got: %q", updatedLine)
 	}
 	if strings.Contains(domainLine, "⚠") {
 		t.Errorf("expected the non-conflicted Domain row to carry no ⚠ marker, got: %q", domainLine)
@@ -764,6 +764,7 @@ func TestRender_SummaryLine(t *testing.T) {
 		Expires: model.Field[model.TimeValue]{Value: model.TimeValue{Time: expires, Raw: expires.Format(time.RFC3339), Parsed: true}, Sources: []model.SourceID{model.SourceRegistryRDAP}},
 		Conflicts: []model.Conflict{
 			{Field: model.FieldUpdated, Values: map[model.SourceID]string{model.SourceRegistryRDAP: "a", model.SourceRegistrarRDAP: "b"}},
+			{Field: model.FieldNameservers},
 		},
 	}
 	var buf bytes.Buffer
@@ -780,6 +781,9 @@ func TestRender_SummaryLine(t *testing.T) {
 	}
 	if !strings.Contains(out, th.Warn.Render("⚠ 1 conflict")) {
 		t.Errorf("expected a singular conflict count in the summary, got:\n%s", out)
+	}
+	if !strings.Contains(out, th.Muted.Render("1 minor difference")) {
+		t.Errorf("expected minor differences counted apart, got:\n%s", out)
 	}
 
 	// The summary is data about the domain, not a heading — it belongs
@@ -1148,10 +1152,11 @@ func TestQuietSummary(t *testing.T) {
 		Expires: model.Field[model.TimeValue]{Value: model.TimeValue{Time: expires, Raw: expires.Format(time.RFC3339), Parsed: true}, Sources: []model.SourceID{model.SourceRegistryRDAP}},
 		Conflicts: []model.Conflict{
 			{Field: model.FieldUpdated, Values: map[model.SourceID]string{model.SourceRegistryRDAP: "a", model.SourceRegistrarRDAP: "b"}},
+			{Field: model.FieldNameservers},
 		},
 	}
 	got := QuietSummary(rec)
-	want := "locked · expires in 300 days · 1 conflict"
+	want := "locked · expires in 300 days · 1 conflict · 1 minor difference"
 	if got != want {
 		t.Errorf("QuietSummary() = %q, want %q", got, want)
 	}

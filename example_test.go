@@ -72,5 +72,5 @@ func ExampleEncodeJSON() {
 		panic(err)
 	}
 	fmt.Println(buf.String())
-	// Output: {"schemaVersion":1,"objectType":"domain","domain":{"value":"example.com","sources":["registry-rdap"]},"conflicts":[],"redacted":[],"sources":[]}
+	// Output: {"schemaVersion":1,"objectType":"domain","input":"example.com","domain":{"value":"example.com","sources":["registry-rdap"]},"conflicts":[],"redacted":[],"sources":[]}
 }

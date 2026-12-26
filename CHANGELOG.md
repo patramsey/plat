@@ -6,6 +6,25 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- JSON records have `input`, the name as it was given, and domain records
+  have `summary`: `state` (`locked` or `atRisk`) and `expiresInDays`.
+- JSON errors have `input` and a stable `code`: `not_found`,
+  `invalid_input`, `restricted`, `no_source` or `lookup_failed`.
+- `"minor": true` on a JSON conflict that seldom matters, and
+  `Conflict.Minor` in the Go library.
+- `plat -` reads names from stdin, the same as `--file -`.
+- Shells complete the values of `-o` and `--source`.
+- `--help` lists the exit codes.
+- `skills/plat/SKILL.md`, a guide to plat for AI agents.
+
+### Changed
+- ⚠ and `[conflict]` are kept for conflicts that matter. A difference in the
+  registrar's name or URL, an abuse contact, or the last-updated date is
+  marked `≠`, or `[differs]` in plain output, and counted separately as a
+  "minor difference", including in `-q`. Of 30 well-known domains, 11 had a
+  conflict and 9 of those only had these.
+
 ## [0.16.0] - 2026-12-22
 
 Adds output made for pasting into a chat. Existing output is unchanged.

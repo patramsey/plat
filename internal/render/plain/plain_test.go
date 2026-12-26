@@ -196,8 +196,8 @@ func TestRender_ConflictedFieldGetsMarkerByDefaultDetailHidden(t *testing.T) {
 			updatedLine = l
 		}
 	}
-	if !strings.Contains(updatedLine, "[conflict]") {
-		t.Errorf("expected the conflicted Updated row to carry a [conflict] marker, got: %q", updatedLine)
+	if !strings.Contains(updatedLine, "[differs]") {
+		t.Errorf("expected the Updated row to carry a [differs] marker, got: %q", updatedLine)
 	}
 	if strings.Contains(domainLine, "[conflict]") {
 		t.Errorf("expected the non-conflicted Domain row to carry no marker, got: %q", domainLine)

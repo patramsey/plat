@@ -5,6 +5,7 @@ import (
 	"io"
 	"text/tabwriter"
 
+	"github.com/patramsey/plat/internal/assess"
 	"github.com/patramsey/plat/model"
 )
 
@@ -34,11 +35,7 @@ func RenderASN(w io.Writer, r model.ASNRecord, opts Options) error {
 				_, _ = fmt.Fprintf(tw, "Conflict (%s):\t%s\n", c.Field, formatConflictValues(c.Values))
 			}
 		} else {
-			noun := "conflict"
-			if len(r.Conflicts) != 1 {
-				noun = "conflicts"
-			}
-			_, _ = fmt.Fprintf(tw, "%d %s hidden -- pass --conflicts to see details\n", len(r.Conflicts), noun)
+			_, _ = fmt.Fprintln(tw, assess.Hint(r.Conflicts, "--"))
 		}
 	}
 
@@ -59,14 +56,14 @@ func RenderASN(w io.Writer, r model.ASNRecord, opts Options) error {
 // reusing rangeField/unionSourceIDs from ip.go since the shape (two
 // independently-merged Field[string]s combined into one row) is identical.
 func writeASNField(rows *[]row, r model.ASNRecord, fd model.FieldSpec) {
-	conflicted := hasConflict(r.Conflicts, fd.Key)
+	conflicted := assess.Conflicts(r.Conflicts, fd.Key)
 	switch fd.Key {
 	case model.FieldASNName:
 		stringField(rows, fd.Label, r.Name, conflicted)
 	case model.FieldASNHandle:
 		stringField(rows, fd.Label, r.Handle, conflicted)
 	case model.FieldASNStartAutnum:
-		rangeConflicted := hasConflict(r.Conflicts, model.FieldASNStartAutnum) || hasConflict(r.Conflicts, model.FieldASNEndAutnum)
+		rangeConflicted := assess.Conflicts(r.Conflicts, model.FieldASNStartAutnum, model.FieldASNEndAutnum)
 		rangeField(rows, fd.Label, r.StartAutnum, r.EndAutnum, rangeConflicted)
 	case model.FieldASNType:
 		stringField(rows, fd.Label, r.Type, conflicted)
@@ -81,7 +78,7 @@ func writeASNField(rows *[]row, r model.ASNRecord, fd model.FieldSpec) {
 	case model.FieldOrgAbusePhone:
 		stringField(rows, fd.Label, r.Org.AbusePhone, conflicted)
 	case model.FieldASNStatus:
-		listField(rows, fd.Label, r.Status, false)
+		listField(rows, fd.Label, r.Status, assess.Agree)
 	case model.FieldASNRegistered:
 		timeField(rows, fd.Label, r.Registered, conflicted)
 	case model.FieldASNUpdated:

@@ -58,6 +58,8 @@ internal/
                          #   helpers collect needs. Inputs to the merge, not
                          #   results of it -- which is why they stayed internal
                          #   when model/ went public.
+  assess/                # judgements about a merged record: locked/at risk, minor
+                         #   vs. serious conflicts, shared by every renderer
   merge/                 # merge engine: source records -> unified Record
   render/
     human/                # lipgloss-styled TTY output
@@ -102,7 +104,7 @@ Most to least trusted, per field: **registrar RDAP → registry RDAP → registr
 - Check a DNSSEC change against DNS (`dig +short DS name`), not against another source: `signedDelegation` read as unsigned went unnoticed for months because the sources agreed.
 - Domain status unions across sources, except that an EPP status is state the registry holds: one that only a registrar lists, or a `client*` set that differs, is a `status` conflict and the registry's set wins (`statusConflict`). A registrar omitting `server*` locks or adding a label of its own is not a conflict.
 - Values are compared after normalisation, not verbatim: in `comparisonKey`, the domain by its punycode fold, registrar URLs by host and path, phones by digits; nameservers by their punycode fold in `foldNS`. Each normaliser exists because a sweep found sources disagreeing only in formatting; the displayed value is never changed.
-- Disagreements are never silently dropped — they surface in both human and JSON output.
+- Disagreements are never silently dropped — they surface in both human and JSON output. `model.Conflict.Minor` decides which get the quiet mark (`≠`, `[differs]`, `"minor": true`) instead of ⚠: fields a sweep of 30 well-known domains showed to differ routinely. A field where a difference could mean a hijack or an outage must stay ⚠.
 
 ### Protocol quirks to preserve
 
@@ -133,7 +135,7 @@ This is a render-and-exit tool for v1 — **not** an interactive Bubble Tea app 
 
 ## Machine output contract
 
-`-o json` emits the unified `Record` (camelCase, `"schemaVersion": 1`, provenance per field, RFC 3339 timestamps) — treat this schema as a public API; breaking changes bump `schemaVersion`. Additive fields are omitted unless set (`"unavailable"` on a source), so existing output stays byte-for-byte unchanged. `--raw` adds embedded raw source payloads. `-o ndjson` for multi-domain invocations. A name that can't be looked up in machine mode reports its error to stderr as JSON (`{error, domain}`); errors about the invocation itself (bad flags, an empty `--file`) name no domain and stay plain text. stdout stays schema-clean.
+`-o json` emits the unified `Record` (camelCase, `"schemaVersion": 1`, provenance per field, RFC 3339 timestamps) — treat this schema as a public API; breaking changes bump `schemaVersion`. Additive fields are omitted unless set (`"unavailable"` on a source, `"minor"` on a conflict); `input` and `summary` are what plat adds itself. `--raw` adds embedded raw source payloads. `-o ndjson` for multi-domain invocations. A name that can't be looked up in machine mode reports its error to stderr as JSON (`{error, code, domain, input}`; the codes are `machine.ErrorCode`, and `skills/plat/SKILL.md` and `docs/schema.md` list them, so change all three together); errors about the invocation itself (bad flags, an empty `--file`) name no domain and stay plain text. stdout stays schema-clean.
 
 ## Testing approach
 

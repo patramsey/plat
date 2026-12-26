@@ -9,8 +9,10 @@ package machine
 import (
 	"encoding/json"
 	"io"
+	"math"
 	"time"
 
+	"github.com/patramsey/plat/internal/assess"
 	"github.com/patramsey/plat/model"
 )
 
@@ -21,6 +23,11 @@ const SchemaVersion = 1
 type Options struct {
 	// Raw includes each source's raw response payload (sources[].raw).
 	Raw bool
+	// Input is the name as the caller gave it, echoed as "input". Empty
+	// leaves the key out.
+	Input string
+	// Now is the time expiresInDays counts from; zero means time.Now().
+	Now time.Time
 }
 
 type fieldValue struct {
@@ -54,8 +61,17 @@ type registrarView struct {
 }
 
 type conflictView struct {
-	Field  string            `json:"field"`
+	Field string `json:"field"`
+	// Minor is omitted when false: see model.Conflict.Minor.
+	Minor  bool              `json:"minor,omitempty"`
 	Values map[string]string `json:"values"`
+}
+
+// summaryView is what plat concludes from a domain record, as opposed to
+// what a source reported. Each key is omitted when there is no conclusion.
+type summaryView struct {
+	State         string `json:"state,omitempty"`
+	ExpiresInDays *int   `json:"expiresInDays,omitempty"`
 }
 
 type redactionView struct {
@@ -86,6 +102,8 @@ type sourceView struct {
 type recordView struct {
 	SchemaVersion int             `json:"schemaVersion"`
 	ObjectType    string          `json:"objectType"`
+	Input         string          `json:"input,omitempty"`
+	Summary       *summaryView    `json:"summary,omitempty"`
 	Domain        *fieldValue     `json:"domain,omitempty"`
 	Handle        *fieldValue     `json:"handle,omitempty"`
 	Registrar     *registrarView  `json:"registrar,omitempty"`
@@ -179,10 +197,35 @@ func buildRegistrarView(r model.RegistrarInfo) *registrarView {
 	return &registrarView{Name: name, IANAID: ianaID, URL: url, AbuseEmail: abuseEmail, AbusePhone: abusePhone}
 }
 
+func buildSummaryView(r model.Record, now time.Time) *summaryView {
+	var v summaryView
+	switch assess.Status(r.Status.Value...) {
+	case assess.Locked:
+		v.State = "locked"
+	case assess.AtRisk:
+		v.State = "atRisk"
+	}
+	if r.Expires.Present() && r.Expires.Value.Parsed {
+		if now.IsZero() {
+			now = time.Now()
+		}
+		// Floored, not truncated: a domain that expired an hour ago is at
+		// -1, never the 0 of one that has hours left.
+		days := int(math.Floor(r.Expires.Value.Time.Sub(now).Hours() / 24))
+		v.ExpiresInDays = &days
+	}
+	if v == (summaryView{}) {
+		return nil
+	}
+	return &v
+}
+
 func buildView(r model.Record, opts Options) recordView {
 	v := recordView{
 		SchemaVersion: SchemaVersion,
 		ObjectType:    "domain",
+		Input:         opts.Input,
+		Summary:       buildSummaryView(r, opts.Now),
 		Domain:        stringFieldView(r.Domain),
 		Handle:        stringFieldView(r.Handle),
 		Registrar:     buildRegistrarView(r.Registrar),
@@ -202,7 +245,7 @@ func buildView(r model.Record, opts Options) recordView {
 		for src, val := range c.Values {
 			values[string(src)] = val
 		}
-		v.Conflicts = append(v.Conflicts, conflictView{Field: c.Field, Values: values})
+		v.Conflicts = append(v.Conflicts, conflictView{Field: c.Field, Minor: c.Minor(), Values: values})
 	}
 	for _, red := range r.Redacted {
 		v.Redacted = append(v.Redacted, redactionView{Field: red.Field, Source: string(red.Source), Reason: red.Reason})
@@ -243,13 +286,33 @@ func EncodeNDJSON(w io.Writer, r model.Record, opts Options) error {
 	return Encode(w, r, opts)
 }
 
-// EncodeError writes a machine-mode error object to w:
-// {"error": "...", "domain": "..."}. Used for stderr so stdout stays
-// schema-clean even when a lookup fails in machine mode.
-func EncodeError(w io.Writer, domainName string, err error) error {
+// ErrorCode says why a name has no record, in a form a program can act on.
+// The values are part of the schema.
+type ErrorCode string
+
+const (
+	// CodeInvalidInput: plat cannot look this name up; fix it.
+	CodeInvalidInput ErrorCode = "invalid_input"
+	// CodeNotFound: every source says the name is not registered.
+	CodeNotFound ErrorCode = "not_found"
+	// CodeRestricted: the registry says the name is reserved.
+	CodeRestricted ErrorCode = "restricted"
+	// CodeNoSource: there was no server to ask. Retrying will not help.
+	CodeNoSource ErrorCode = "no_source"
+	// CodeLookupFailed: anything else, such as a timeout. The name may or
+	// may not be registered.
+	CodeLookupFailed ErrorCode = "lookup_failed"
+)
+
+// EncodeError writes a machine-mode error object to w: {"error", "code",
+// "domain", "input"}. Used for stderr so stdout stays schema-clean even
+// when a lookup fails in machine mode.
+func EncodeError(w io.Writer, domainName, input string, code ErrorCode, err error) error {
 	enc := json.NewEncoder(w)
 	return enc.Encode(struct {
-		Error  string `json:"error"`
-		Domain string `json:"domain"`
-	}{Error: err.Error(), Domain: domainName})
+		Error  string    `json:"error"`
+		Code   ErrorCode `json:"code"`
+		Domain string    `json:"domain"`
+		Input  string    `json:"input"`
+	}{Error: err.Error(), Code: code, Domain: domainName, Input: input})
 }

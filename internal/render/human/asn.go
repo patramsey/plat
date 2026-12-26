@@ -7,6 +7,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
+	"github.com/patramsey/plat/internal/assess"
 	"github.com/patramsey/plat/model"
 )
 
@@ -88,14 +89,14 @@ func asnTitle(r model.ASNRecord) string {
 // reusing writeRangeField/unionSourceIDs from ip.go since the shape (two
 // independently-merged Field[string]s combined into one row) is identical.
 func writeASNField(b *strings.Builder, th Theme, width int, r model.ASNRecord, fd model.FieldSpec) {
-	conflicted := hasConflict(r.Conflicts, fd.Key)
+	conflicted := assess.Conflicts(r.Conflicts, fd.Key)
 	switch fd.Key {
 	case model.FieldASNName:
 		writeStringField(b, th, width, fd.Label, r.Name, th.Identity, conflicted)
 	case model.FieldASNHandle:
 		writeStringField(b, th, width, fd.Label, r.Handle, th.Value, conflicted)
 	case model.FieldASNStartAutnum:
-		rangeConflicted := hasConflict(r.Conflicts, model.FieldASNStartAutnum) || hasConflict(r.Conflicts, model.FieldASNEndAutnum)
+		rangeConflicted := assess.Conflicts(r.Conflicts, model.FieldASNStartAutnum, model.FieldASNEndAutnum)
 		writeRangeField(b, th, width, fd.Label, r.StartAutnum, r.EndAutnum, rangeConflicted)
 	case model.FieldASNType:
 		writeStringField(b, th, width, fd.Label, r.Type, th.Value, conflicted)

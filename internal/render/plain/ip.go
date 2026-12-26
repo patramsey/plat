@@ -5,6 +5,7 @@ import (
 	"io"
 	"text/tabwriter"
 
+	"github.com/patramsey/plat/internal/assess"
 	"github.com/patramsey/plat/model"
 )
 
@@ -34,11 +35,7 @@ func RenderIP(w io.Writer, r model.IPRecord, opts Options) error {
 				_, _ = fmt.Fprintf(tw, "Conflict (%s):\t%s\n", c.Field, formatConflictValues(c.Values))
 			}
 		} else {
-			noun := "conflict"
-			if len(r.Conflicts) != 1 {
-				noun = "conflicts"
-			}
-			_, _ = fmt.Fprintf(tw, "%d %s hidden -- pass --conflicts to see details\n", len(r.Conflicts), noun)
+			_, _ = fmt.Fprintln(tw, assess.Hint(r.Conflicts, "--"))
 		}
 	}
 
@@ -57,14 +54,14 @@ func RenderIP(w io.Writer, r model.IPRecord, opts Options) error {
 // non-mechanical entry: it combines StartAddress and EndAddress into a
 // single "start - end" row rather than mapping 1:1 to an IPRecord field.
 func writeIPField(rows *[]row, r model.IPRecord, fd model.FieldSpec) {
-	conflicted := hasConflict(r.Conflicts, fd.Key)
+	conflicted := assess.Conflicts(r.Conflicts, fd.Key)
 	switch fd.Key {
 	case model.FieldIPName:
 		stringField(rows, fd.Label, r.Name, conflicted)
 	case model.FieldIPHandle:
 		stringField(rows, fd.Label, r.Handle, conflicted)
 	case model.FieldIPStartAddress:
-		rangeConflicted := hasConflict(r.Conflicts, model.FieldIPStartAddress) || hasConflict(r.Conflicts, model.FieldIPEndAddress)
+		rangeConflicted := assess.Conflicts(r.Conflicts, model.FieldIPStartAddress, model.FieldIPEndAddress)
 		rangeField(rows, fd.Label, r.StartAddress, r.EndAddress, rangeConflicted)
 	case model.FieldIPCIDR:
 		stringField(rows, fd.Label, r.CIDR, conflicted)
@@ -85,7 +82,7 @@ func writeIPField(rows *[]row, r model.IPRecord, fd model.FieldSpec) {
 	case model.FieldOrgAbusePhone:
 		stringField(rows, fd.Label, r.Org.AbusePhone, conflicted)
 	case model.FieldIPStatus:
-		listField(rows, fd.Label, r.Status, false)
+		listField(rows, fd.Label, r.Status, assess.Agree)
 	case model.FieldIPRegistered:
 		timeField(rows, fd.Label, r.Registered, conflicted)
 	case model.FieldIPUpdated:
@@ -104,7 +101,7 @@ func writeIPField(rows *[]row, r model.IPRecord, fd model.FieldSpec) {
 // rather than assuming they ever agree. If only one of the two addresses
 // is present, that address (and just its own sources) renders alone
 // rather than with a dangling " - ".
-func rangeField(rows *[]row, label string, start, end model.Field[string], conflicted bool) {
+func rangeField(rows *[]row, label string, start, end model.Field[string], conflicted assess.Mark) {
 	var value string
 	var sources []model.SourceID
 	switch {

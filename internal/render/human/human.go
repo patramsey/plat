@@ -24,6 +24,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 
+	"github.com/patramsey/plat/internal/assess"
 	"github.com/patramsey/plat/model"
 )
 
@@ -62,10 +63,11 @@ type Options struct {
 	Verbose bool
 	// ShowConflicts prints the full Conflicts block (every disagreeing
 	// source's raw value, per field). Without it, a conflicted field still
-	// gets a small ⚠ marker next to its badge -- so a conflict is never
-	// invisible -- but the raw per-source breakdown is opt-in: a domain
-	// with several noisy timestamp/nameserver disagreements otherwise
-	// dominates the box with detail most lookups don't need.
+	// gets a small marker next to its badge, ⚠ or a muted ≠ for a minor
+	// difference -- so a conflict is never invisible -- but the raw
+	// per-source breakdown is opt-in: a domain with several noisy
+	// timestamp/nameserver disagreements otherwise dominates the box with
+	// detail most lookups don't need.
 	ShowConflicts bool
 	// NotQueried lists sources a flag excluded before the lookup ran,
 	// ordered by model.Precedence. Rendered as one trailing line in the
@@ -184,12 +186,12 @@ func QuietSummary(r model.Record) string {
 	if r.Expires.Present() && r.Expires.Value.Parsed {
 		parts = append(parts, ExpiryPhrase(time.Until(r.Expires.Value.Time)))
 	}
-	if n := len(r.Conflicts); n > 0 {
-		word := "conflict"
-		if n > 1 {
-			word = "conflicts"
-		}
-		parts = append(parts, fmt.Sprintf("%d %s", n, word))
+	serious, minor := assess.Count(r.Conflicts)
+	if serious != "" {
+		parts = append(parts, serious)
+	}
+	if minor != "" {
+		parts = append(parts, minor)
 	}
 	return strings.Join(parts, " · ")
 }
@@ -197,10 +199,10 @@ func QuietSummary(r model.Record) string {
 // VerdictWord is the summary's word for a set of statuses: "at risk",
 // "locked", or "" for neither.
 func VerdictWord(statuses []string) string {
-	switch domainVerdict(statuses) {
-	case verdictCrit:
+	switch assess.Status(statuses...) {
+	case assess.AtRisk:
 		return "at risk"
-	case verdictGood:
+	case assess.Locked:
 		return "locked"
 	}
 	return ""
@@ -214,12 +216,12 @@ func buildSummary(th Theme, r model.Record) string {
 	if expiry := expirySummary(th, r.Expires); expiry != "" {
 		parts = append(parts, expiry)
 	}
-	if n := len(r.Conflicts); n > 0 {
-		word := "conflict"
-		if n > 1 {
-			word = "conflicts"
-		}
-		parts = append(parts, th.Warn.Render(fmt.Sprintf("⚠ %d %s", n, word)))
+	serious, minor := assess.Count(r.Conflicts)
+	if serious != "" {
+		parts = append(parts, th.Warn.Render("⚠ "+serious))
+	}
+	if minor != "" {
+		parts = append(parts, th.Muted.Render(minor))
 	}
 	if len(parts) == 0 {
 		return ""
@@ -227,50 +229,13 @@ func buildSummary(th Theme, r model.Record) string {
 	return strings.Join(parts, th.Muted.Render(" · "))
 }
 
-// verdict is the overall good/critical/neutral read on a domain's status
-// set, shared by the summary line's lock badge and the record box's
-// border color so the two always agree with each other.
-type verdict int
-
-const (
-	verdictNeutral verdict = iota
-	verdictGood
-	verdictCrit
-)
-
-// domainVerdict classifies statuses into a verdict: verdictCrit wins over
-// verdictGood when both a statusCrit and a statusGood code are present,
-// since a hold/pending-delete matters more than a transfer-lock in the
-// same set. verdictNeutral means nothing in statuses was recognized,
-// rather than asserting either way about an unfamiliar status
-// vocabulary.
-func domainVerdict(statuses []string) verdict {
-	hasGood, hasCrit := false, false
-	for _, s := range statuses {
-		if statusGood[s] {
-			hasGood = true
-		}
-		if statusCrit[s] {
-			hasCrit = true
-		}
-	}
-	switch {
-	case hasCrit:
-		return verdictCrit
-	case hasGood:
-		return verdictGood
-	default:
-		return verdictNeutral
-	}
-}
-
-// lockBadge renders domainVerdict(statuses) as the summary line's badge.
-// Returns "" for verdictNeutral, so buildSummary can skip it entirely.
+// lockBadge renders assess.Status(statuses) as the summary line's badge.
+// Returns "" for assess.Unknown, so buildSummary can skip it entirely.
 func lockBadge(th Theme, statuses []string) string {
-	switch domainVerdict(statuses) {
-	case verdictCrit:
+	switch assess.Status(statuses...) {
+	case assess.AtRisk:
 		return th.Err.Render("⚠ at risk")
-	case verdictGood:
+	case assess.Locked:
 		return th.OK.Render("🔒 locked")
 	default:
 		return ""
@@ -280,13 +245,13 @@ func lockBadge(th Theme, statuses []string) string {
 // borderStyle picks the record box's border color from the same verdict
 // as lockBadge, so an at-risk domain gets a red box and a locked one a
 // green box at a glance, before the reader even reaches the summary
-// line's text. verdictNeutral keeps the border a plain, unopinionated
+// line's text. assess.Unknown keeps the border a plain, unopinionated
 // muted color.
 func borderStyle(th Theme, statuses []string) lipgloss.Style {
-	switch domainVerdict(statuses) {
-	case verdictCrit:
+	switch assess.Status(statuses...) {
+	case assess.AtRisk:
 		return th.Err
-	case verdictGood:
+	case assess.Locked:
 		return th.OK
 	default:
 		return th.Muted
@@ -346,7 +311,7 @@ func RenderSources(w io.Writer, th Theme, width int, sources []model.SourceResul
 // headline fields, expiryStyle for Expires, a hyperlink for the
 // Registrar URL, colorized badges for Status).
 func writeField(b *strings.Builder, th Theme, width int, r model.Record, fd model.FieldSpec) {
-	conflicted := hasConflict(r.Conflicts, fd.Key)
+	conflicted := assess.Conflicts(r.Conflicts, fd.Key)
 	switch fd.Key {
 	case model.FieldDomain:
 		writeStringField(b, th, width, fd.Label, r.Domain, th.Identity, conflicted)

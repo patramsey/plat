@@ -7,6 +7,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
+	"github.com/patramsey/plat/internal/assess"
 	"github.com/patramsey/plat/model"
 )
 
@@ -86,14 +87,14 @@ func ipTitle(r model.IPRecord) string {
 // non-mechanical entry: it combines StartAddress and EndAddress into a
 // single "start - end" row rather than mapping 1:1 to an IPRecord field.
 func writeIPField(b *strings.Builder, th Theme, width int, r model.IPRecord, fd model.FieldSpec) {
-	conflicted := hasConflict(r.Conflicts, fd.Key)
+	conflicted := assess.Conflicts(r.Conflicts, fd.Key)
 	switch fd.Key {
 	case model.FieldIPName:
 		writeStringField(b, th, width, fd.Label, r.Name, th.Identity, conflicted)
 	case model.FieldIPHandle:
 		writeStringField(b, th, width, fd.Label, r.Handle, th.Value, conflicted)
 	case model.FieldIPStartAddress:
-		rangeConflicted := hasConflict(r.Conflicts, model.FieldIPStartAddress) || hasConflict(r.Conflicts, model.FieldIPEndAddress)
+		rangeConflicted := assess.Conflicts(r.Conflicts, model.FieldIPStartAddress, model.FieldIPEndAddress)
 		writeRangeField(b, th, width, fd.Label, r.StartAddress, r.EndAddress, rangeConflicted)
 	case model.FieldIPCIDR:
 		writeStringField(b, th, width, fd.Label, r.CIDR, th.Identity, conflicted)
@@ -134,7 +135,7 @@ func writeIPField(b *strings.Builder, th Theme, width int, r model.IPRecord, fd 
 // badge rather than assuming they ever agree. If only one of the two
 // addresses is present, that address (and just its own sources) renders
 // alone rather than with a dangling " - ".
-func writeRangeField(b *strings.Builder, th Theme, width int, label string, start, end model.Field[string], conflicted bool) {
+func writeRangeField(b *strings.Builder, th Theme, width int, label string, start, end model.Field[string], conflicted assess.Mark) {
 	var value string
 	var sources []model.SourceID
 	switch {

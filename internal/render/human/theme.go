@@ -6,6 +6,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
+	"github.com/patramsey/plat/internal/assess"
 	"github.com/patramsey/plat/model"
 )
 
@@ -54,39 +55,6 @@ func NewTheme(isDark bool) Theme {
 	}
 }
 
-// statusGood are EPP status codes that mean the domain is locked down —
-// reassuring, not alarming, so they get the same calm color as a
-// successful check elsewhere in this renderer. Includes both the
-// client/server-prefixed forms and the bare, unprefixed forms some
-// registries report alongside them (e.g. GoDaddy's RDAP responses list
-// both "transferProhibited" and "clientTransferProhibited" for the same
-// domain) — bare forms aren't standard EPP, but they carry the same
-// meaning wherever seen.
-var statusGood = map[string]bool{
-	"deleteProhibited":         true,
-	"clientDeleteProhibited":   true,
-	"serverDeleteProhibited":   true,
-	"transferProhibited":       true,
-	"clientTransferProhibited": true,
-	"serverTransferProhibited": true,
-	"updateProhibited":         true,
-	"clientUpdateProhibited":   true,
-	"serverUpdateProhibited":   true,
-	"renewProhibited":          true,
-	"clientRenewProhibited":    true,
-	"serverRenewProhibited":    true,
-}
-
-// statusCrit are EPP status codes that mean something is actively wrong
-// with the domain right now: DNS held/suspended, or mid-deletion.
-var statusCrit = map[string]bool{
-	"clientHold":       true,
-	"serverHold":       true,
-	"pendingDelete":    true,
-	"redemptionPeriod": true,
-	"inactive":         true,
-}
-
 // statusWarn are EPP status codes for a transitional or grace-period
 // state — worth noticing, not alarming.
 var statusWarn = map[string]bool{
@@ -108,16 +76,16 @@ var statusWarn = map[string]bool{
 // anything not in any of those lists (e.g. plain "ok") rather than
 // guessing at codes this table doesn't recognize.
 func statusStyle(th Theme, status string) lipgloss.Style {
-	switch {
-	case statusGood[status]:
+	switch assess.Status(status) {
+	case assess.Locked:
 		return th.OK
-	case statusCrit[status]:
+	case assess.AtRisk:
 		return th.Err
-	case statusWarn[status]:
-		return th.Warn
-	default:
-		return th.Value
 	}
+	if statusWarn[status] {
+		return th.Warn
+	}
+	return th.Value
 }
 
 // expiryStyle picks the color-ramp style for an expiry date: green when
