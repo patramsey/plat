@@ -1,0 +1,62 @@
+inetnum:        130.60.0.0 - 130.60.255.255
+netname:        CH-UZH-IPv4-16
+country:        CH
+org:            ORG-UZ6-RIPE
+admin-c:        UZH1-RIPE
+tech-c:         UZH1-RIPE
+status:         LEGACY
+mnt-by:         RIPE-NCC-LEGACY-MNT
+mnt-by:         ch-uzh-1-mnt
+mnt-by:         SWITCH-MNT
+mnt-irt:        IRT-SWITCH-CERT
+created:        2002-08-19T08:54:03Z
+last-modified:  2017-06-16T10:54:18Z
+source:         RIPE
+
+organisation:   ORG-UZ6-RIPE
+org-name:       Universitaet Zuerich
+country:        CH
+reg-nr:         Not Applicable
+org-type:       LIR
+address:        Stampfenbachstrasse 73
+address:        CH-8006
+address:        Zürich
+address:        SWITZERLAND
+phone:          +41446341111
+admin-c:        UZH1-RIPE
+tech-c:         UZH1-RIPE
+abuse-c:        UZH1-RIPE
+mnt-ref:        ch-uzh-1-mnt
+mnt-by:         RIPE-NCC-HM-MNT
+mnt-by:         ch-uzh-1-mnt
+created:        2017-06-07T08:05:40Z
+last-modified:  2026-05-13T07:09:53Z
+source:         RIPE # Filtered
+
+role:           UZH NOC
+address:        Universitaet Zuerich
+address:        Zentrale Informatik
+address:        Stampfenbachstrasse 73 (ZI/STB-H-329)
+address:        CH-8006
+address:        Zuerich
+address:        Switzerland
+phone:          +41 44 63 43333
+admin-c:        ML20149-RIPE
+tech-c:         ML20149-RIPE
+abuse-mailbox:  abuse@uzh.ch
+mnt-by:         ch-uzh-1-mnt
+nic-hdl:        UZH1-RIPE
+remarks:        http://www.zi.uzh.ch/
+created:        2006-03-24T15:43:05Z
+last-modified:  2024-03-11T15:01:46Z
+source:         RIPE # Filtered
+
+% Information related to '130.60.0.0/16AS559'
+
+route:          130.60.0.0/16
+descr:          CH-UZH-IPv4-16
+origin:         AS559
+mnt-by:         AS559-MNT
+created:        1970-01-01T00:00:00Z
+last-modified:  2012-11-14T14:19:07Z
+source:         RIPE

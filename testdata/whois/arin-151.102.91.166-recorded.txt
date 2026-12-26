@@ -1,0 +1,42 @@
+NetRange:       151.102.0.0 - 151.102.255.255
+CIDR:           151.102.0.0/16
+NetName:        WHS-44
+NetHandle:      NET-151-102-0-0-1
+Parent:         RIPE-ERX-151 (NET-151-0-0-0-0)
+NetType:        Direct Allocation
+OriginAS:       
+Organization:   Wellmont Health System (WHS-44)
+RegDate:        1991-05-23
+Updated:        2021-12-14
+Ref:            https://rdap.arin.net/registry/ip/151.102.0.0
+
+
+OrgName:        Wellmont Health System
+OrgId:          WHS-44
+Address:        1905 American Way
+City:           Kingsport
+StateProv:      TN
+PostalCode:     37660
+Country:        US
+RegDate:        2007-10-23
+Updated:        2015-12-14
+Ref:            https://rdap.arin.net/registry/entity/WHS-44
+
+
+OrgNOCHandle: SPANG19-ARIN
+OrgNOCName:   Spangler, Robert 
+OrgNOCPhone:  +1-423-230-8352 
+OrgNOCEmail:  robert.spangler@balladhealth.org
+OrgNOCRef:    https://rdap.arin.net/registry/entity/SPANG19-ARIN
+
+OrgTechHandle: SPANG19-ARIN
+OrgTechName:   Spangler, Robert 
+OrgTechPhone:  +1-423-230-8352 
+OrgTechEmail:  robert.spangler@balladhealth.org
+OrgTechRef:    https://rdap.arin.net/registry/entity/SPANG19-ARIN
+
+OrgAbuseHandle: SPANG19-ARIN
+OrgAbuseName:   Spangler, Robert 
+OrgAbusePhone:  +1-423-230-8352 
+OrgAbuseEmail:  robert.spangler@balladhealth.org
+OrgAbuseRef:    https://rdap.arin.net/registry/entity/SPANG19-ARIN

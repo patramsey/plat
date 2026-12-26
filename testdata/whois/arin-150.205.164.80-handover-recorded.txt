@@ -1,0 +1,56 @@
+NetRange:       150.0.0.0 - 150.255.255.255
+CIDR:           150.0.0.0/8
+NetName:        APNIC-ERX-150
+NetHandle:      NET-150-0-0-0-0
+Parent:          ()
+NetType:        Early Registrations, Maintained by APNIC
+OriginAS:       
+Organization:   Asia Pacific Network Information Centre (APNIC)
+RegDate:        1993-05-01
+Updated:        2018-01-24
+Comment:        IP addresses in this range were part of the ERX (Early Registration
+Comment:        Transfer) project.  The registrations are now being maintained
+Comment:        by various registries, and the in-addr.arpa delegations are
+Comment:        being maintained by APNIC.
+Comment:         
+Comment:        More specific IP address ranges from this ERX block have been
+Comment:        transferred to the appropriate RIR database.  Please search for
+Comment:        a more specific IP address range to verify the current registrant.
+Comment:         
+Comment:        ** IMPORTANT NOTE: **
+Comment:        APNIC is the Regional Internet Registry for the Asia Pacific region.
+Comment:        APNIC does not operate networks using this IP address range and
+Comment:        is not able to investigate spam or abuse reports relating to these
+Comment:        addresses.  For more help, refer to:
+Comment:        http://www.apnic.net/apnic-info/whois_search2/abuse-and-spamming
+Ref:            https://rdap.arin.net/registry/ip/150.0.0.0
+
+ResourceLink:  https://apps.db.ripe.net/db-web-ui/query
+ResourceLink:  whois.apnic.net
+
+
+OrgName:        Asia Pacific Network Information Centre
+OrgId:          APNIC
+Address:        PO Box 3646
+City:           South Brisbane
+StateProv:      QLD
+PostalCode:     4101
+Country:        AU
+RegDate:        
+Updated:        2012-01-24
+Ref:            https://rdap.arin.net/registry/entity/APNIC
+
+ReferralServer:  whois://whois.apnic.net
+ResourceLink:  http://wq.apnic.net/whois-search/static/search.html
+
+OrgTechHandle: AWC12-ARIN
+OrgTechName:   APNIC Whois Contact
+OrgTechPhone:  +61 7 3858 3188 
+OrgTechEmail:  search-apnic-not-arin@apnic.net
+OrgTechRef:    https://rdap.arin.net/registry/entity/AWC12-ARIN
+
+OrgAbuseHandle: AWC12-ARIN
+OrgAbuseName:   APNIC Whois Contact
+OrgAbusePhone:  +61 7 3858 3188 
+OrgAbuseEmail:  search-apnic-not-arin@apnic.net
+OrgAbuseRef:    https://rdap.arin.net/registry/entity/AWC12-ARIN

@@ -6,6 +6,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- WHOIS for an IP address or ASN that has moved between regional registries
+  now comes from the registry that holds it. It came from the one that first
+  ran the range, which describes itself or a placeholder, so `130.60.1.1`
+  (University of Zurich, at RIPE) reported 9 conflicts with RDAP.
+
 ## [0.18.1] - 2026-12-26
 
 Makes RDAP lookups of several Brazilian names at once far more reliable.
