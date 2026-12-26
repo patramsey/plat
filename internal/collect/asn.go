@@ -92,8 +92,8 @@ func collectASNWHOIS(ctx context.Context, asn uint32, rdapBase, whoisIANAServer 
 
 // fromASNWHOIS adapts a LookupASN result's hop chain into a single
 // SourceRegistryWHOIS source.ASNSourceRecord, mirroring fromIPWHOIS's
-// hop-selection logic. LookupASN's chain has at most two hops (IANA, then
-// the RIR) -- there is no third, registrar hop for ASN lookups either.
+// hop-selection logic. LookupASN's chain is IANA, then the RIR, then any
+// RIR it hands over to -- there is no registrar hop for ASN lookups either.
 // Hops[0] (IANA) is never itself a data source; if it failed outright,
 // that's surfaced as its own failed record rather than returning nothing,
 // so a genuine network failure isn't indistinguishable from an ASN with
@@ -121,11 +121,10 @@ func fromASNWHOIS(result *whois.Result) []source.ASNSourceRecord {
 			Err:     ianaHop.Err.Error(),
 		}}}
 	}
-	if len(result.Hops) < 2 {
+	hop, ok := result.AnswerHop()
+	if !ok {
 		return nil
 	}
-
-	hop := result.Hops[1]
 	meta := model.SourceResult{Source: model.SourceRegistryWHOIS, Latency: hop.Latency, Raw: []byte(hop.Raw)}
 	sr := fromASNHop(meta, hop)
 	if hop.Err == nil && hop.Fields.NotFound {

@@ -181,18 +181,19 @@ func (c *Client) Lookup(ctx context.Context, name domain.Name) (*Result, error) 
 }
 
 // LookupIP performs IANA -> RIR referral chasing for addr. There is no
-// third hop: IP allocations have no registrar, so the chain stops at the
-// RIR. Verified against live infrastructure -- whois.iana.org answers an
-// IP query with a "refer:" line pointing at the holding RIR.
+// registrar hop: IP allocations have no registrar, so the chain stops at
+// the RIR, or with RIRServer set at the one it hands over to (rirChain).
+// Verified against live infrastructure -- whois.iana.org answers an IP
+// query with a "refer:" line pointing at the holding RIR.
 func (c *Client) LookupIP(ctx context.Context, addr netip.Addr) (*Result, error) {
 	ctx = c.beginChain(ctx)
 	q := addr.String()
 	result := &Result{Domain: q}
 
 	if c.RIRServer != "" {
-		rirHop := c.ipHop(ctx, c.RIRServer, q)
-		result.Hops = []Hop{knownRoute(c.RIRServer), rirHop}
-		if rirHop.Err != nil {
+		chain := rirChain(c.RIRServer, func(server string) Hop { return c.ipHop(ctx, server, q) })
+		result.Hops = append([]Hop{knownRoute(c.RIRServer)}, chain...)
+		if chain[len(chain)-1].Err != nil {
 			return result, fmt.Errorf("whois: all hops failed for %s", q)
 		}
 		return result, nil
@@ -238,9 +239,9 @@ func (c *Client) ipHop(ctx context.Context, server, query string) Hop {
 }
 
 // LookupASN performs IANA -> RIR referral chasing for asn. Like
-// LookupIP, there is no third hop: an autonomous system has no
+// LookupIP, there is no registrar hop: an autonomous system has no
 // registrar, so the chain stops at the RIR. The query string sent at
-// both hops is the bare number with its "AS" prefix (e.g. "AS15169") --
+// every hop is the bare number with its "AS" prefix (e.g. "AS15169") --
 // verified live against both whois.iana.org and whois.arin.net, which
 // each answer that form directly (ARIN's plain numeric form without the
 // prefix, e.g. "15169", returns no match at all).
@@ -250,9 +251,9 @@ func (c *Client) LookupASN(ctx context.Context, asn uint32) (*Result, error) {
 	result := &Result{Domain: q}
 
 	if c.RIRServer != "" {
-		rirHop := c.asnHop(ctx, c.RIRServer, q)
-		result.Hops = []Hop{knownRoute(c.RIRServer), rirHop}
-		if rirHop.Err != nil {
+		chain := rirChain(c.RIRServer, func(server string) Hop { return c.asnHop(ctx, server, q) })
+		result.Hops = append([]Hop{knownRoute(c.RIRServer)}, chain...)
+		if chain[len(chain)-1].Err != nil {
 			return result, fmt.Errorf("whois: all hops failed for %s", q)
 		}
 		return result, nil

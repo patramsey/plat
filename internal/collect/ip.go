@@ -93,8 +93,8 @@ func collectIPWHOIS(ctx context.Context, addr netip.Addr, rdapBase, whoisIANASer
 
 // fromIPWHOIS adapts a LookupIP result's hop chain into a single
 // SourceRegistryWHOIS source.IPSourceRecord, mirroring FromWHOIS's
-// domain-side hop-selection logic. LookupIP's chain has at most two hops
-// (IANA, then the RIR) -- there is no third, registrar hop for IP
+// domain-side hop-selection logic. LookupIP's chain is IANA, then the
+// RIR, then any RIR it hands over to -- there is no registrar hop for IP
 // lookups, unlike the domain chain FromWHOIS handles. Hops[0] (IANA) is
 // never itself a data source; if it failed outright, that's surfaced as
 // its own failed record rather than returning nothing, so a genuine
@@ -123,11 +123,10 @@ func fromIPWHOIS(result *whois.Result) []source.IPSourceRecord {
 			Err:     ianaHop.Err.Error(),
 		}}}
 	}
-	if len(result.Hops) < 2 {
+	hop, ok := result.AnswerHop()
+	if !ok {
 		return nil
 	}
-
-	hop := result.Hops[1]
 	meta := model.SourceResult{Source: model.SourceRegistryWHOIS, Latency: hop.Latency, Raw: []byte(hop.Raw)}
 	sr := fromIPHop(meta, hop)
 	if hop.Err == nil && hop.Fields.NotFound {
