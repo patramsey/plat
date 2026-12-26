@@ -6,6 +6,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-26
+
+Warns only about conflicts that matter, and makes JSON output easier for
+programs and AI agents to act on. A script that looks for `[conflict]`, or
+for the conflict count in `-q`, will match less often. JSON only gains keys.
+
 ### Added
 - JSON records have `input`, the name as it was given, and domain records
   have `summary`: `state` (`locked` or `atRisk`) and `expiresInDays`.
@@ -960,7 +966,8 @@ Initial public release.
   Homebrew tap.
 - Man pages and shell completions generated at build time.
 
-[Unreleased]: https://github.com/patramsey/plat/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/patramsey/plat/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/patramsey/plat/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/patramsey/plat/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/patramsey/plat/compare/v0.14.3...v0.15.0
 [0.14.3]: https://github.com/patramsey/plat/compare/v0.14.2...v0.14.3
