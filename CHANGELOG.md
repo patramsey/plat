@@ -6,6 +6,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-26
+
+Fixes who plat says holds an IP address or ASN, in two cases where it named a
+registry or a maintainer account instead.
+
 ### Fixed
 - WHOIS for an IP address or ASN that has moved between regional registries
   now comes from the registry that holds it. It came from the one that first
@@ -1006,7 +1011,8 @@ Initial public release.
   Homebrew tap.
 - Man pages and shell completions generated at build time.
 
-[Unreleased]: https://github.com/patramsey/plat/compare/v0.18.1...HEAD
+[Unreleased]: https://github.com/patramsey/plat/compare/v0.18.2...HEAD
+[0.18.2]: https://github.com/patramsey/plat/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/patramsey/plat/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/patramsey/plat/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/patramsey/plat/compare/v0.16.0...v0.17.0
