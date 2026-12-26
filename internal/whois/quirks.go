@@ -2,7 +2,9 @@ package whois
 
 import (
 	"net"
+	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 // Quirk describes how to construct a WHOIS query for servers that don't
@@ -43,22 +45,42 @@ func BuildIPQuery(server, addr string) string {
 }
 
 func applyQuirks(table []Quirk, server, domain string) string {
+	for _, q := range table {
+		if underHost(server, q.HostSuffix) {
+			return q.Prefix + domain + q.Suffix
+		}
+	}
+	return domain
+}
+
+// underHost reports whether server (a host or host:port) is suffix or a
+// subdomain of it. It matches on a label boundary: "evildenic.de" is not
+// one of denic.de's servers.
+func underHost(server, suffix string) bool {
 	host := server
 	if h, _, err := net.SplitHostPort(server); err == nil {
 		host = h
 	}
 	host = strings.ToLower(host)
-	for _, q := range table {
-		// A label-boundary match, not a raw character-suffix match: a
-		// host merely ending in the same characters as a known registry
-		// host (e.g. "evildenic.de") isn't actually that registry's
-		// server, only a genuine exact match or subdomain ("*.denic.de")
-		// is.
-		if host == q.HostSuffix || strings.HasSuffix(host, "."+q.HostSuffix) {
-			return q.Prefix + domain + q.Suffix
-		}
+	return host == suffix || strings.HasSuffix(host, "."+suffix)
+}
+
+// latin1Hosts are the servers seen answering in ISO 8859-1. A server not
+// listed is not guessed at: another 8-bit encoding read as this one would
+// turn into plausible but wrong letters.
+var latin1Hosts = []string{"registro.br", "ripe.net"}
+
+// decodeText returns server's answer as UTF-8 for parsing. An answer that
+// already is UTF-8 is returned as it is, whoever sent it.
+func decodeText(server, raw string) string {
+	if utf8.ValidString(raw) || !slices.ContainsFunc(latin1Hosts, func(h string) bool { return underHost(server, h) }) {
+		return raw
 	}
-	return domain
+	var b strings.Builder
+	for i := range len(raw) {
+		b.WriteRune(rune(raw[i])) // each ISO 8859-1 byte is its code point
+	}
+	return b.String()
 }
 
 // registryFallback names a TLD's registry WHOIS server for when IANA's
