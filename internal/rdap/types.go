@@ -561,8 +561,8 @@ func (n *IPNetworkResponse) entityByRole(role string) (Entity, bool) {
 }
 
 // RegistrantEntity returns the network's owning organization: the
-// "registrant" entity whose vCard kind is "org", or the first registrant
-// if none says so. ARIN's response for 8.8.8.8 has a single registrant,
+// "registrant" entity whose vCard kind is "org", or if none says so the
+// first registrant that is not a maintainer. ARIN's response for 8.8.8.8 has a single registrant,
 // GOGL. RIPE also gives its mnt-by maintainers the registrant role and
 // sorts entities by handle, so for 80.128.0.1 the maintainer DTAG-NIC
 // ("individual") precedes ORG-DTAG1-RIPE ("org", Deutsche Telekom AG),
@@ -644,6 +644,11 @@ func (a *ASNResponse) RegistrantEntity() (Entity, bool) {
 // registrantOrg returns the "registrant" entity whose vCard kind is
 // "org", falling back to the first registrant when none is marked as an
 // organization. See IPNetworkResponse.RegistrantEntity.
+//
+// A maintainer is never the fallback: it is the account allowed to edit the
+// record, not the holder. RIPE lists it as an "individual" named only by
+// its own handle, often beside no organization at all (MICROSOFT-MAINT for
+// 172.200.0.0/13).
 func registrantOrg(entities EntityList) (Entity, bool) {
 	var first Entity
 	found := false
@@ -654,7 +659,8 @@ func registrantOrg(entities EntityList) (Entity, bool) {
 		if e.VCardArray.Kind == "org" {
 			return e, true
 		}
-		if !found {
+		maintainer := e.VCardArray.Kind == "individual" && strings.EqualFold(e.VCardArray.FullName, e.Handle)
+		if !found && !maintainer {
 			first, found = e, true
 		}
 	}
