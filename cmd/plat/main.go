@@ -138,6 +138,9 @@ func (e exitSignal) Error() string { return "" }
 // NoColor: false, StderrTTY: false) is what every existing test already
 // implicitly exercises: no color forced, no spinner.
 type uiConfig struct {
+	// Input is the one name being looked up, as given; machine output
+	// echoes it. lookupOne sets it on its own copy.
+	Input     string
 	Dark      bool
 	Width     int
 	NoColor   bool
@@ -191,12 +194,19 @@ answered first.
 
 Source tags:
   RR registrar-rdap    GR registry-rdap
-  RW registrar-whois   GW registry-whois`,
+  RW registrar-whois   GW registry-whois
+
+Exit codes:
+  0 found          1 not registered   2 bad input or flag
+  3 lookup failed  4 --diff found changes
+With several names, the highest one. In -o json and ndjson, each name that
+fails is a JSON line on stderr with a "code" saying why.`,
 		Example: `  plat example.com
   plat 8.8.8.8
   plat AS15169
   plat example.com -o json | jq .expires.value
-  plat --file names.txt -o ndjson`,
+  plat --file names.txt -o ndjson
+  cat names.txt | plat - -q`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Args: func(cmd *cobra.Command, cliArgs []string) error {
@@ -282,6 +292,10 @@ Source tags:
 	root.Flags().BoolVar(&copyFlag, "copy", false, "also copy the result to the clipboard as a narrow code block for pasting into Slack and other chats")
 	root.Flags().IntVar(&width, "width", 0, "lay human and plain output out within this many columns (default: the terminal's width)")
 
+	root.ValidArgsFunction = cobra.NoFileCompletions // names are not files
+	completeFlag(root, "output", "human", "plain", "json", "ndjson")
+	completeFlag(root, "source", "rdap", "whois", "registry", "registrar")
+
 	// `completion` is a real subcommand (M7, cobra's built-in generator);
 	// man pages are a build-time-only artifact (M7's gendocs, not a
 	// runtime subcommand).
@@ -306,6 +320,7 @@ Source tags:
 		},
 	}
 	versionCmd.Flags().StringVarP(&versionOutput, "output", "o", "human", "output format: human or json")
+	completeFlag(versionCmd, "output", "human", "json")
 	versionCmd.Flags().BoolVar(&versionFull, "full", false, "include Go version and platform (human: extra lines; json: extra keys)")
 	root.AddCommand(versionCmd)
 
@@ -313,6 +328,14 @@ Source tags:
 
 	err := root.Execute()
 	return exitCode(err, stderr)
+}
+
+// completeFlag makes the shell offer values for a flag instead of files. It
+// panics if cmd has no such flag, which is a mistake in this file.
+func completeFlag(cmd *cobra.Command, flag string, values ...string) {
+	if err := cmd.RegisterFlagCompletionFunc(flag, cobra.FixedCompletions(values, cobra.ShellCompDirectiveNoFileComp)); err != nil {
+		panic(err)
+	}
 }
 
 // lookupOptions carries every --flag value runLookup needs. Four of its
@@ -471,6 +494,12 @@ func (o *orderedOutput) write(rec []byte) error {
 // is tracked and the worst wins overall. Results are written to stdout in
 // input order, never completion order, each as soon as it can be.
 func runLookup(ctx context.Context, stdout, stderr io.Writer, domains []string, opts lookupOptions, ui uiConfig) error {
+	if opts.FilePath == "" && slices.Contains(domains, "-") {
+		if len(domains) > 1 {
+			return usageError{fmt.Errorf("- (read names from stdin) cannot be combined with other names")}
+		}
+		opts.FilePath, domains = "-", nil
+	}
 	if opts.FilePath != "" {
 		if len(domains) > 0 {
 			return usageError{fmt.Errorf("--file and names on the command line are mutually exclusive")}
@@ -487,6 +516,9 @@ func runLookup(ctx context.Context, stdout, stderr io.Writer, domains []string, 
 		names, err := readNameList(r)
 		if err != nil {
 			return usageError{err}
+		}
+		if len(names) == 0 && opts.FilePath == "-" {
+			return usageError{errors.New("no names found on stdin")}
 		}
 		if len(names) == 0 {
 			return usageError{fmt.Errorf("--file: no names found in %s", opts.FilePath)}
@@ -737,9 +769,10 @@ func copyResults(stderr io.Writer, shared []string, opts lookupOptions, ui uiCon
 // terminal, and never when runLookupPool's own bulk-run progress counter
 // is already driving that stderr line (SuppressSpinner).
 func lookupOne(ctx context.Context, stdout, stderr io.Writer, client *plat.Client, input string, opts lookupOptions, format render.Format, ui uiConfig) int {
+	ui.Input = input
 	q, err := domain.Normalize(input)
 	if err != nil {
-		reportLookupError(stderr, format, input, err, nil, opts.Verbose, ui, ui.NotQueried, ui.NotQueriedReason)
+		reportLookupError(stderr, format, input, codedError{machine.CodeInvalidInput, err}, nil, opts.Verbose, ui, ui.NotQueried, ui.NotQueriedReason)
 		return 2
 	}
 	if q.Host != "" {
@@ -756,7 +789,7 @@ func lookupOne(ctx context.Context, stdout, stderr io.Writer, client *plat.Clien
 	if opts.DiffPath != "" {
 		snap, err := loadSnapshot(opts.DiffPath, q)
 		if err != nil {
-			reportLookupError(stderr, format, input, err, nil, opts.Verbose, ui, ui.NotQueried, ui.NotQueriedReason)
+			reportLookupError(stderr, format, input, codedError{machine.CodeInvalidInput, err}, nil, opts.Verbose, ui, ui.NotQueried, ui.NotQueriedReason)
 			return 2
 		}
 		prior = &snap
@@ -1012,7 +1045,7 @@ func unknownTLDError(tld string) error {
 	default:
 		msg += " (did you mean " + strings.Join(suggestions[:n-1], ", ") + " or " + suggestions[n-1] + "?)"
 	}
-	return errors.New(msg)
+	return codedError{machine.CodeNoSource, errors.New(msg)}
 }
 
 // lookupOneIP is lookupOne's KindIPv4/KindIPv6 branch: the IP counterpart
@@ -1120,6 +1153,14 @@ func lookupOneASN(ctx context.Context, stdout, stderr io.Writer, client *plat.Cl
 	return code
 }
 
+// codedError is an error whose -o json code is not lookup_failed.
+type codedError struct {
+	code machine.ErrorCode
+	error
+}
+
+func (e codedError) Unwrap() error { return e.error }
+
 // lookupOutcomeError builds the message reported for a non-zero deriveOutcome
 // code. It never repeats the domain name -- reportLookupError already
 // prefixes "plat: <domain>: " ahead of it. Exit 1 (every attempted source
@@ -1145,7 +1186,7 @@ func lookupOutcomeError(code int, sources []model.SourceResult, filtered bool) e
 		usable = append(usable, s)
 	}
 	if len(sources) > 0 && len(usable) == 0 {
-		return fmt.Errorf("lookup failed -- no source has a service for this name (%s)", strings.Join(unavailable, "; "))
+		return codedError{machine.CodeNoSource, fmt.Errorf("lookup failed -- no source has a service for this name (%s)", strings.Join(unavailable, "; "))}
 	}
 	names := make([]string, len(usable))
 	for i, s := range usable {
@@ -1154,7 +1195,7 @@ func lookupOutcomeError(code int, sources []model.SourceResult, filtered bool) e
 	checked := strings.Join(names, ", ")
 
 	if code == 1 {
-		return fmt.Errorf("is not registered (checked: %s)", checked)
+		return codedError{machine.CodeNotFound, fmt.Errorf("is not registered (checked: %s)", checked)}
 	}
 	// Zero sources means nothing was queried: a source that was tried
 	// and failed is always recorded. So the name has no server listed
@@ -1163,16 +1204,16 @@ func lookupOutcomeError(code int, sources []model.SourceResult, filtered bool) e
 	// never that a server could not be reached.
 	if len(sources) == 0 {
 		if filtered {
-			return errors.New("lookup failed -- none of the selected sources has a server listed for this name, so there was nothing to query")
+			return codedError{machine.CodeNoSource, errors.New("lookup failed -- none of the selected sources has a server listed for this name, so there was nothing to query")}
 		}
-		return errors.New("lookup failed -- no RDAP or WHOIS server is listed for this name, so there was nothing to query")
+		return codedError{machine.CodeNoSource, errors.New("lookup failed -- no RDAP or WHOIS server is listed for this name, so there was nothing to query")}
 	}
 	// A restricted name is neither registered nor free, and saying so
 	// beats a generic "sources failed": the source did not fail to answer,
 	// it answered that the name cannot be looked up as either.
 	for _, s := range sources {
 		if s.Err == source.RestrictedReason {
-			return fmt.Errorf("lookup inconclusive -- the registry reports this name as reserved or restricted (checked: %s)", checked)
+			return codedError{machine.CodeRestricted, fmt.Errorf("lookup inconclusive -- the registry reports this name as reserved or restricted (checked: %s)", checked)}
 		}
 	}
 	// Likewise an answer plat could not read (#120): the source answered,
@@ -1220,9 +1261,9 @@ func renderRecord(w io.Writer, format render.Format, record model.Record, name s
 	}
 	switch format {
 	case render.FormatJSON:
-		return machine.Encode(w, record, machine.Options{Raw: raw})
+		return machine.Encode(w, record, machine.Options{Raw: raw, Input: ui.Input})
 	case render.FormatNDJSON:
-		return machine.EncodeNDJSON(w, record, machine.Options{Raw: raw})
+		return machine.EncodeNDJSON(w, record, machine.Options{Raw: raw, Input: ui.Input})
 	case render.FormatHuman:
 		return human.Render(w, record, human.Options{Theme: human.NewTheme(ui.Dark), Width: ui.Width, Verbose: verbose, ShowConflicts: showConflicts, NotQueried: ui.NotQueried, NotQueriedReason: ui.NotQueriedReason})
 	default: // FormatPlain
@@ -1243,9 +1284,9 @@ func renderIPRecord(w io.Writer, format render.Format, rec model.IPRecord, raw, 
 	}
 	switch format {
 	case render.FormatJSON:
-		return machine.EncodeIP(w, rec, machine.Options{Raw: raw})
+		return machine.EncodeIP(w, rec, machine.Options{Raw: raw, Input: ui.Input})
 	case render.FormatNDJSON:
-		return machine.EncodeIPNDJSON(w, rec, machine.Options{Raw: raw})
+		return machine.EncodeIPNDJSON(w, rec, machine.Options{Raw: raw, Input: ui.Input})
 	case render.FormatHuman:
 		return human.RenderIP(w, rec, human.Options{Theme: human.NewTheme(ui.Dark), Width: ui.Width, Verbose: verbose, ShowConflicts: showConflicts, NotQueried: ui.NotQueriedRIR, NotQueriedReason: ui.NotQueriedRIRReason})
 	default: // FormatPlain
@@ -1285,9 +1326,9 @@ func renderASNRecord(w io.Writer, format render.Format, rec model.ASNRecord, raw
 	}
 	switch format {
 	case render.FormatJSON:
-		return machine.EncodeASN(w, rec, machine.Options{Raw: raw})
+		return machine.EncodeASN(w, rec, machine.Options{Raw: raw, Input: ui.Input})
 	case render.FormatNDJSON:
-		return machine.EncodeASNNDJSON(w, rec, machine.Options{Raw: raw})
+		return machine.EncodeASNNDJSON(w, rec, machine.Options{Raw: raw, Input: ui.Input})
 	case render.FormatHuman:
 		return human.RenderASN(w, rec, human.Options{Theme: human.NewTheme(ui.Dark), Width: ui.Width, Verbose: verbose, ShowConflicts: showConflicts, NotQueried: ui.NotQueriedRIR, NotQueriedReason: ui.NotQueriedRIRReason})
 	default: // FormatPlain
@@ -1317,7 +1358,7 @@ func asnQuietSummary(rec model.ASNRecord) string {
 }
 
 // reportLookupError prints a lookup failure to stderr. In machine mode this
-// is always the minimal, stable {"error", "domain"} shape — verbose has no
+// is always the stable shape machine.EncodeError writes — verbose has no
 // effect there, matching -v's human/plain-only scope. Otherwise, when
 // verbose is set and sources carries any per-source attempts (e.g. a
 // not-found or total-failure outcome from deriveOutcome), the same
@@ -1339,7 +1380,12 @@ func asnQuietSummary(rec model.ASNRecord) string {
 // to all three.
 func reportLookupError(stderr io.Writer, format render.Format, domainName string, err error, sources []model.SourceResult, verbose bool, ui uiConfig, notQueried []model.SourceID, notQueriedReason string) {
 	if render.IsMachine(format) {
-		_ = machine.EncodeError(stderr, domainName, err)
+		code := machine.CodeLookupFailed
+		var coded codedError
+		if errors.As(err, &coded) {
+			code = coded.code
+		}
+		_ = machine.EncodeError(stderr, domainName, cmp.Or(ui.Input, domainName), code, err)
 		return
 	}
 	// The name may come from a --file list someone else wrote.

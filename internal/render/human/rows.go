@@ -8,10 +8,11 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/patramsey/plat/internal/assess"
 	"github.com/patramsey/plat/model"
 )
 
-func writeStringField(b *strings.Builder, th Theme, width int, label string, f model.Field[string], style lipgloss.Style, conflicted bool) {
+func writeStringField(b *strings.Builder, th Theme, width int, label string, f model.Field[string], style lipgloss.Style, conflicted assess.Mark) {
 	if !f.Present() {
 		return
 	}
@@ -21,14 +22,14 @@ func writeStringField(b *strings.Builder, th Theme, width int, label string, f m
 // writeURLField renders like writeStringField, but makes the value an
 // OSC 8 hyperlink to itself — for Registrar URL, the one field that's
 // actually meant to be visited, not just displayed.
-func writeURLField(b *strings.Builder, th Theme, width int, label string, f model.Field[string], conflicted bool) {
+func writeURLField(b *strings.Builder, th Theme, width int, label string, f model.Field[string], conflicted assess.Mark) {
 	if !f.Present() {
 		return
 	}
 	writeStyledRow(b, th, width, label, f.Value, th.Value, f.Sources, f.Value, conflicted)
 }
 
-func writeListField(b *strings.Builder, th Theme, width int, label string, f model.Field[[]string], conflicted bool) {
+func writeListField(b *strings.Builder, th Theme, width int, label string, f model.Field[[]string], conflicted assess.Mark) {
 	// Deliberately not f.Present(): a genuine merge conflict (see
 	// internal/merge's nameservers()) can leave Sources empty while Value
 	// stays populated with the merged union -- the row must still print,
@@ -39,7 +40,7 @@ func writeListField(b *strings.Builder, th Theme, width int, label string, f mod
 	writeStyledListRow(b, th, width, label, f.Value, f.Sources, conflicted)
 }
 
-func writeStatusField(b *strings.Builder, th Theme, width int, label string, f model.Field[[]string], conflicted bool) {
+func writeStatusField(b *strings.Builder, th Theme, width int, label string, f model.Field[[]string], conflicted assess.Mark) {
 	if !f.Present() {
 		return
 	}
@@ -53,7 +54,7 @@ func writeStatusField(b *strings.Builder, th Theme, width int, label string, f m
 	writeStyledListRow(b, th, width, label, styled, f.Sources, conflicted)
 }
 
-func writeBoolField(b *strings.Builder, th Theme, width int, label string, f model.Field[bool], conflicted bool) {
+func writeBoolField(b *strings.Builder, th Theme, width int, label string, f model.Field[bool], conflicted assess.Mark) {
 	if !f.Present() {
 		return
 	}
@@ -64,7 +65,7 @@ func writeBoolField(b *strings.Builder, th Theme, width int, label string, f mod
 	writeStyledRow(b, th, width, label, val, style, f.Sources, "", conflicted)
 }
 
-func writeTimeField(b *strings.Builder, th Theme, width int, label string, f model.Field[model.TimeValue], style lipgloss.Style, conflicted bool) {
+func writeTimeField(b *strings.Builder, th Theme, width int, label string, f model.Field[model.TimeValue], style lipgloss.Style, conflicted assess.Mark) {
 	if !f.Present() {
 		return
 	}
@@ -83,13 +84,16 @@ func writeTimeField(b *strings.Builder, th Theme, width int, label string, f mod
 // flagging. Full per-source conflicting values only ever appear in the
 // Conflicts block, gated by Options.ShowConflicts -- this badge is just a
 // pointer to "look closer", not the detail itself.
-func conflictBadge(th Theme, sources []model.SourceID, conflicted bool) string {
+func conflictBadge(th Theme, sources []model.SourceID, conflicted assess.Mark) string {
 	badge := ""
 	if len(sources) > 0 {
 		badge = " " + th.SourceBadge.Render("("+formatSources(sources)+")")
 	}
-	if conflicted {
+	switch conflicted {
+	case assess.Conflicted:
 		badge += " " + th.Warn.Render("⚠")
+	case assess.Minor:
+		badge += " " + th.Muted.Render("≠")
 	}
 	return badge
 }
@@ -111,7 +115,7 @@ func conflictBadge(th Theme, sources []model.SourceID, conflicted bool) string {
 // text instead. lipgloss.Fprint already strips OSC 8 for pipes/no-color
 // output the same way it strips color (confirmed empirically), so this
 // never affects the plain-text/pipe-safety guarantee.
-func writeStyledRow(b *strings.Builder, th Theme, width int, label, value string, valueStyle lipgloss.Style, sources []model.SourceID, hyperlinkURL string, conflicted bool) {
+func writeStyledRow(b *strings.Builder, th Theme, width int, label, value string, valueStyle lipgloss.Style, sources []model.SourceID, hyperlinkURL string, conflicted assess.Mark) {
 	labelCol := th.Label.Render(fmt.Sprintf("%-*s", labelWidth, label+":"))
 	badge := conflictBadge(th, sources, conflicted)
 	badgeWidth := lipgloss.Width(badge)
@@ -196,7 +200,7 @@ func wrapValue(s string, width int) []string {
 // writeStyledListRow lays out one "Label: item · item · item (sources)"
 // row like writeStyledRow, but wraps by whole item via wrapItems instead
 // of generic word-wrapping — see wrapItems for why.
-func writeStyledListRow(b *strings.Builder, th Theme, width int, label string, items []string, sources []model.SourceID, conflicted bool) {
+func writeStyledListRow(b *strings.Builder, th Theme, width int, label string, items []string, sources []model.SourceID, conflicted assess.Mark) {
 	labelCol := th.Label.Render(fmt.Sprintf("%-*s", labelWidth, label+":"))
 	badge := conflictBadge(th, sources, conflicted)
 	badgeWidth := lipgloss.Width(badge)

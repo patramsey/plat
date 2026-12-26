@@ -9,6 +9,7 @@ func PresentSources
 func PresentSourcesASN
 func PresentSourcesIP
 func Rank
+method Conflict.Minor
 method Field.Present
 type ASNRecord
 type Conflict

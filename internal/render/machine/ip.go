@@ -17,6 +17,7 @@ type orgView struct {
 type ipRecordView struct {
 	SchemaVersion int             `json:"schemaVersion"`
 	ObjectType    string          `json:"objectType"`
+	Input         string          `json:"input,omitempty"`
 	Handle        *fieldValue     `json:"handle,omitempty"`
 	Name          *fieldValue     `json:"name,omitempty"`
 	Type          *fieldValue     `json:"type,omitempty"`
@@ -50,6 +51,7 @@ func buildIPView(r model.IPRecord, opts Options) ipRecordView {
 	v := ipRecordView{
 		SchemaVersion: SchemaVersion,
 		ObjectType:    "ip",
+		Input:         opts.Input,
 		Handle:        stringFieldView(r.Handle),
 		Name:          stringFieldView(r.Name),
 		Type:          stringFieldView(r.Type),
@@ -72,7 +74,7 @@ func buildIPView(r model.IPRecord, opts Options) ipRecordView {
 		for src, val := range c.Values {
 			values[string(src)] = val
 		}
-		v.Conflicts = append(v.Conflicts, conflictView{Field: c.Field, Values: values})
+		v.Conflicts = append(v.Conflicts, conflictView{Field: c.Field, Minor: c.Minor(), Values: values})
 	}
 	for _, red := range r.Redacted {
 		v.Redacted = append(v.Redacted, redactionView{Field: red.Field, Source: string(red.Source), Reason: red.Reason})

@@ -197,8 +197,8 @@ plat example.com -v
 
 # Show the full per-source breakdown for every conflicted field. Without
 # this, a conflicted field is still marked (⚠ in the human view,
-# [conflict] in plain — never silently hidden) — this flag just reveals
-# what each source actually reported.
+# [conflict] in plain, or ≠ and [differs] for a minor difference) — this
+# flag just reveals what each source actually reported.
 plat example.com --conflicts
 
 # Force a fresh fetch of the IANA RDAP bootstrap file, bypassing the
@@ -277,8 +277,8 @@ graph LR
     Merge -->|higher-precedence value redacted| Redacted["Redacted notice<br/>next-highest populated value wins instead"]
 ```
 
-*(Expires is the one exception to strict precedence: on a genuine
-conflict, it picks the earliest disputed date instead — see below.)*
+*(A few fields do not follow this precedence — see
+[Conflicts](#conflicts).)*
 
 ### Source codes
 
@@ -301,20 +301,25 @@ differences never show up as noise.
 Where sources genuinely disagree, the conflict is recorded, not silently
 dropped:
 
-- The field is marked — `⚠` in the human view, `[conflict]` in plain —
-  never invisible either way.
-- The top summary shows a running conflict count.
+- The field is marked `⚠` in the human view and `[conflict]` in plain.
+- A minor difference is marked `≠` or `[differs]` instead. These are fields
+  where sources routinely differ and it seldom matters: the registrar's name
+  and URL, abuse contacts, and the last-updated date.
+- The top summary counts conflicts and minor differences separately.
 - `--conflicts` reveals every disagreeing source's exact value
   (off by default, so a domain with several noisy timestamp/nameserver
   disagreements doesn't dominate the view).
 - `-o json`'s `conflicts[]` array always includes the full detail regardless
   of the flag — machine output has no "too much detail" problem.
 
-Expires is the one field where a conflict changes which value wins: it shows
-the earliest disputed date rather than the usual highest-precedence source,
-since assuming more runway than you actually have is the riskier mistake for
-an expiration date. Every other field keeps the highest-precedence value
-even in conflict.
+A field normally keeps the highest-precedence source's value even in
+conflict. The exceptions:
+
+- **Status, nameservers and DNSSEC** come from the registry, which is where
+  they take effect.
+- **Expires** is the earliest disputed date, since assuming more time than
+  you have is the riskier mistake.
+- **Updated** is the most recent date any source gives.
 
 ### Redaction and contacts
 
@@ -408,6 +413,19 @@ Exit `3`'s message distinguishes two different failure shapes:
   reached`
 - a mixed result where non-existence can't be confirmed: `lookup
   inconclusive — N of M sources failed`
+
+## Use from an AI agent
+
+`-o json` and `-o ndjson` are made for programs: each record repeats the
+`input` it answers, and each failure is a JSON line on stderr with a stable
+`code` such as `not_found` or `lookup_failed`.
+
+[`skills/plat/SKILL.md`](skills/plat/SKILL.md) is a short guide an agent can
+follow. To install it as a skill for Claude Code:
+
+```bash
+mkdir -p ~/.claude/skills/plat && curl -fsSL https://raw.githubusercontent.com/patramsey/plat/main/skills/plat/SKILL.md -o ~/.claude/skills/plat/SKILL.md
+```
 
 ## Use as a Go library
 

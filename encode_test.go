@@ -35,13 +35,13 @@ func TestEncodeJSON_MatchesTheCLIByteForByte(t *testing.T) {
 		want func(w *bytes.Buffer) error
 	}{
 		{KindDomain, func(w *bytes.Buffer) error {
-			return machine.Encode(w, *res[KindDomain].Domain, machine.Options{})
+			return machine.Encode(w, *res[KindDomain].Domain, machine.Options{Input: res[KindDomain].Input})
 		}},
 		{KindIP, func(w *bytes.Buffer) error {
-			return machine.EncodeIP(w, *res[KindIP].IP, machine.Options{})
+			return machine.EncodeIP(w, *res[KindIP].IP, machine.Options{Input: res[KindIP].Input})
 		}},
 		{KindASN, func(w *bytes.Buffer) error {
-			return machine.EncodeASN(w, *res[KindASN].ASN, machine.Options{})
+			return machine.EncodeASN(w, *res[KindASN].ASN, machine.Options{Input: res[KindASN].Input})
 		}},
 	}
 
@@ -102,13 +102,13 @@ func TestEncodeNDJSON_MatchesTheCLI(t *testing.T) {
 		want func(w *bytes.Buffer) error
 	}{
 		{KindDomain, func(w *bytes.Buffer) error {
-			return machine.EncodeNDJSON(w, *res[KindDomain].Domain, machine.Options{})
+			return machine.EncodeNDJSON(w, *res[KindDomain].Domain, machine.Options{Input: res[KindDomain].Input})
 		}},
 		{KindIP, func(w *bytes.Buffer) error {
-			return machine.EncodeIPNDJSON(w, *res[KindIP].IP, machine.Options{})
+			return machine.EncodeIPNDJSON(w, *res[KindIP].IP, machine.Options{Input: res[KindIP].Input})
 		}},
 		{KindASN, func(w *bytes.Buffer) error {
-			return machine.EncodeASNNDJSON(w, *res[KindASN].ASN, machine.Options{})
+			return machine.EncodeASNNDJSON(w, *res[KindASN].ASN, machine.Options{Input: res[KindASN].Input})
 		}},
 	}
 

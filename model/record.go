@@ -105,6 +105,20 @@ type Conflict struct {
 	Values map[SourceID]string
 }
 
+// Minor reports whether c is on a field where sources routinely differ and
+// it seldom matters: the registrar's name, URL and abuse contacts, an
+// organization's abuse contacts, and the last-updated date (a registry and
+// a registrar each record their own changes). A conflict on any other
+// field is worth a look.
+func (c Conflict) Minor() bool {
+	switch c.Field {
+	case FieldRegistrarName, FieldRegistrarURL, FieldRegistrarAbuseEmail, FieldRegistrarAbusePhone,
+		FieldOrgAbuseEmail, FieldOrgAbusePhone, FieldUpdated:
+		return true
+	}
+	return false
+}
+
 // RedactionNotice records that a higher-precedence source's value for
 // Field was withheld (matched a known redaction placeholder), and a
 // lower-precedence source's value was used instead — or no value was

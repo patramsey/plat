@@ -36,7 +36,7 @@ var ErrNoRecord = errors.New("plat: Result carries no record")
 // what makes ErrNoRecord -- rather than a nil-pointer panic -- the outcome
 // of a hand-built Result whose pointer disagrees with its Kind.
 func EncodeJSON(w io.Writer, res Result, opts EncodeOptions) error {
-	m := machine.Options{Raw: opts.Raw}
+	m := machine.Options{Raw: opts.Raw, Input: res.Input}
 	switch {
 	case res.Domain != nil:
 		return machine.Encode(w, *res.Domain, m)
@@ -53,7 +53,7 @@ func EncodeJSON(w io.Writer, res Result, opts EncodeOptions) error {
 // stream. It dispatches on res.Domain/IP/ASN exactly as EncodeJSON does;
 // see that doc comment for how ErrNoRecord arises.
 func EncodeNDJSON(w io.Writer, res Result, opts EncodeOptions) error {
-	m := machine.Options{Raw: opts.Raw}
+	m := machine.Options{Raw: opts.Raw, Input: res.Input}
 	switch {
 	case res.Domain != nil:
 		return machine.EncodeNDJSON(w, *res.Domain, m)

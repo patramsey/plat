@@ -8,6 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/patramsey/plat/internal/assess"
 	"github.com/patramsey/plat/model"
 )
 
@@ -74,11 +75,7 @@ func Render(w io.Writer, r model.Record, opts Options) error {
 				_, _ = fmt.Fprintf(tw, "Conflict (%s):\t%s\n", c.Field, formatConflictValues(c.Values))
 			}
 		} else {
-			noun := "conflict"
-			if len(r.Conflicts) != 1 {
-				noun = "conflicts"
-			}
-			_, _ = fmt.Fprintf(tw, "%d %s hidden -- pass --conflicts to see details\n", len(r.Conflicts), noun)
+			_, _ = fmt.Fprintln(tw, assess.Hint(r.Conflicts, "--"))
 		}
 	}
 
@@ -306,7 +303,7 @@ func pad(s string, w int) string {
 // writeField dispatches one model.FieldOrder entry to the write* helper
 // matching its Record field's type.
 func writeField(rows *[]row, r model.Record, fd model.FieldSpec) {
-	conflicted := hasConflict(r.Conflicts, fd.Key)
+	conflicted := assess.Conflicts(r.Conflicts, fd.Key)
 	switch fd.Key {
 	case model.FieldDomain:
 		stringField(rows, fd.Label, r.Domain, conflicted)
@@ -339,14 +336,14 @@ func writeField(rows *[]row, r model.Record, fd model.FieldSpec) {
 	}
 }
 
-func stringField(rows *[]row, label string, f model.Field[string], conflicted bool) {
+func stringField(rows *[]row, label string, f model.Field[string], conflicted assess.Mark) {
 	if !f.Present() {
 		return
 	}
 	*rows = append(*rows, row{label: label, value: f.Value, src: sourcesCol(f.Sources, conflicted), agree: f.Sources})
 }
 
-func listField(rows *[]row, label string, f model.Field[[]string], conflicted bool) {
+func listField(rows *[]row, label string, f model.Field[[]string], conflicted assess.Mark) {
 	// Deliberately not f.Present(): a genuine merge conflict (see
 	// internal/merge's nameservers()) can leave Sources empty while Value
 	// stays populated with the merged union -- the row must still print,
@@ -363,7 +360,7 @@ func listField(rows *[]row, label string, f model.Field[[]string], conflicted bo
 	})
 }
 
-func boolField(rows *[]row, label string, f model.Field[bool], conflicted bool) {
+func boolField(rows *[]row, label string, f model.Field[bool], conflicted assess.Mark) {
 	if !f.Present() {
 		return
 	}
@@ -374,7 +371,7 @@ func boolField(rows *[]row, label string, f model.Field[bool], conflicted bool) 
 	*rows = append(*rows, row{label: label, value: val, src: sourcesCol(f.Sources, conflicted), agree: f.Sources})
 }
 
-func timeField(rows *[]row, label string, f model.Field[model.TimeValue], conflicted bool) {
+func timeField(rows *[]row, label string, f model.Field[model.TimeValue], conflicted assess.Mark) {
 	if !f.Present() {
 		return
 	}
@@ -385,29 +382,20 @@ func timeField(rows *[]row, label string, f model.Field[model.TimeValue], confli
 	*rows = append(*rows, row{label: label, value: f.Value.Raw + " (unparsed)", src: sourcesCol(f.Sources, conflicted), agree: f.Sources})
 }
 
-// hasConflict reports whether field appears in conflicts.
-func hasConflict(conflicts []model.Conflict, field string) bool {
-	for _, c := range conflicts {
-		if c.Field == field {
-			return true
-		}
-	}
-	return false
-}
-
 // sourcesCol builds a field row's trailing source-provenance column, with
 // a "[conflict]" marker appended when conflicted -- even if sources is
 // empty, since a genuine multi-way fork (e.g. nameservers where no single
 // source's set matches the merged union) can leave zero agreeing sources.
-func sourcesCol(sources []model.SourceID, conflicted bool) string {
+func sourcesCol(sources []model.SourceID, conflicted assess.Mark) string {
 	col := formatSources(sources)
-	if conflicted {
-		if col != "" {
-			col += " "
-		}
-		col += "[conflict]"
+	mark := ""
+	switch conflicted {
+	case assess.Conflicted:
+		mark = "[conflict]"
+	case assess.Minor:
+		mark = "[differs]"
 	}
-	return col
+	return strings.TrimSpace(col + " " + mark)
 }
 
 // sourceCode abbreviates a source ID to the fixed 2-letter code shown in

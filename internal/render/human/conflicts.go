@@ -7,6 +7,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
+	"github.com/patramsey/plat/internal/assess"
 	"github.com/patramsey/plat/model"
 )
 
@@ -29,17 +30,6 @@ func writeConflicts(b *strings.Builder, th Theme, width int, conflicts []model.C
 	}
 }
 
-// hasConflict reports whether field appears in conflicts — used to decide
-// whether a field's row gets the ⚠ marker from conflictBadge.
-func hasConflict(conflicts []model.Conflict, field string) bool {
-	for _, c := range conflicts {
-		if c.Field == field {
-			return true
-		}
-	}
-	return false
-}
-
 // writeConflictsHint prints a single muted line pointing at --conflicts
 // when conflicts exist but Options.ShowConflicts is off — otherwise a
 // conflict is only visible via the top summary's count and each field's ⚠
@@ -54,14 +44,10 @@ func hasConflict(conflicts []model.Conflict, field string) bool {
 // wrapValue here fixes that the same way every other writer in this
 // package already degrades.
 func writeConflictsHint(b *strings.Builder, th Theme, width int, conflicts []model.Conflict) {
-	if len(conflicts) == 0 {
+	hint := assess.Hint(conflicts, "—")
+	if hint == "" {
 		return
 	}
-	noun := "conflict"
-	if len(conflicts) != 1 {
-		noun = "conflicts"
-	}
-	hint := fmt.Sprintf("%d %s hidden — pass --conflicts to see details", len(conflicts), noun)
 	b.WriteString("\n")
 	for _, line := range wrapValue(hint, width) {
 		b.WriteString(th.Muted.Render(line) + "\n")

@@ -12,6 +12,8 @@ current version is **1**.
 {
   "schemaVersion": 1,
   "objectType": "domain",
+  "input": "www.example.com",
+  "summary": { "state": "locked", "expiresInDays": 214 },
   "domain": { "value": "example.com", "sources": ["registry-rdap"] },
   "handle": { "value": "2336799_DOMAIN_COM-VRSN", "sources": ["registry-rdap"] },
   "registrar": {
@@ -42,6 +44,20 @@ shape instead (`startAddress`/`endAddress`, `cidr`, `org`, ...); an
 adding the `"asn"` value were both purely additive changes —
 `schemaVersion` stayed **1**.
 
+`input` is the name exactly as it was given, on every record type, so a
+result can be matched to its question: `www.example.com` gives a record for
+`example.com`, and an IP address gives its netblock. The Go library omits it
+for a `Result` with no `Input`.
+
+`summary` is what plat concludes from a domain record rather than what a
+source reported, so it has no `sources`. Each key is omitted when there is
+nothing to conclude, and the whole object when both are:
+
+- `state` is `locked` (a transfer, update, delete or renew lock) or `atRisk`
+  (on hold, inactive or being deleted). `atRisk` wins when both apply.
+- `expiresInDays` is the whole days from the time of the lookup until
+  `expires`, rounded down: `0` in the last day, negative once expired.
+
 ## Field shapes
 
 Every optional field (`domain`, `handle`, `registrar.*`, `status`,
@@ -69,7 +85,7 @@ pipelines don't need to special-case absence.
   ```json
   { "value": "<RFC3339 string or null>", "raw": "<original string>", "parsed": true, "sources": [...] }
   ```
-  `value` is `null` when the source's date string couldn't be parsed — `raw`/`parsed` always reflect the underlying source data so nothing is silently dropped. `created`/`updated` keep the highest-precedence source's value even when sources disagree (see `conflicts[]`). `expires` is the one exception: on a genuine conflict, `value` is the *earliest* disputed date rather than the highest-precedence one — showing more runway than actually exists is the riskier failure mode for an expiration date, so a conflicted `expires` conservatively assumes the sooner date. `sources` always reflects whichever sources actually agree with the returned `value`, not merely every source that reported something.
+  `value` is `null` when the source's date string couldn't be parsed — `raw`/`parsed` always reflect the underlying source data so nothing is silently dropped. `created` keeps the highest-precedence source's value even when sources disagree (see `conflicts[]`), and `updated` is the most recent date any source gives. For `expires`, on a genuine conflict, `value` is the *earliest* disputed date rather than the highest-precedence one — showing more runway than actually exists is the riskier failure mode for an expiration date, so a conflicted `expires` conservatively assumes the sooner date. `sources` always reflects whichever sources actually agree with the returned `value`, not merely every source that reported something.
 - **`registrar`** is an object of up to 5 string fields (`name`, `ianaId`, `url`, `abuseEmail`, `abusePhone`), each following the string-field shape above and each independently omittable. The whole `registrar` key is omitted only if every one of its sub-fields is absent.
 - **`lifecycle`** — plat's own interpretation of where an expired gTLD domain sits in ICANN's Expired Registration Recovery Policy (ERRP) timeline, derived from `status`/`updated`/`expires` rather than reported directly by any source. Omitted for ccTLDs (which set independent policies this schema doesn't model), for all internationalized (IDN) TLDs in either Unicode or punycode form (since ccTLD/gTLD type can't be reliably distinguished without a TLD list), and for domains with no recognized lifecycle-relevant status:
   ```json
@@ -86,6 +102,7 @@ pipelines don't need to special-case absence.
   ```json
   { "field": "expires", "values": { "registry-rdap": "2026-08-13T04:00:00Z", "registry-whois": "2026-08-10" } }
   ```
+  `"minor": true` marks a field where sources routinely differ and it seldom matters: `registrar.name`, `registrar.url`, `updated`, and the `registrar` or `org` abuse contacts. It is omitted on every other conflict, which is worth a look.
   Always fully populated regardless of the CLI's `--conflicts` flag, which only affects whether the human/plain renderers print this detail inline — it has no effect on machine output.
 - **`redacted[]`** — one entry per field where a higher-precedence source's value was withheld — a redaction placeholder in its value, or an RDAP RFC 9537 `redacted` entry naming a field plat shows (the handle, the registrar's name or abuse contact). RFC 9537 entries for registrant and other contacts are not reported, since plat does not show contacts:
   ```json
@@ -223,14 +240,21 @@ If a domain can't be looked up at all (bad input, or no source returned
 usable data), the error goes to **stderr**, not stdout, as:
 
 ```json
-{ "error": "is not registered (checked: registry-rdap)", "domain": "example-nonexistent-xyz.com" }
+{ "error": "is not registered (checked: registry-rdap)", "code": "not_found", "domain": "example-nonexistent-xyz.com", "input": "www.example-nonexistent-xyz.com" }
 ```
 
-The message text itself isn't part of the stability guarantee below — only
-the `{error, domain}` shape is. A confirmed-unregistered domain (every
-attempted source agrees it doesn't exist) reads as "is not registered"; a
-genuine lookup failure (sources errored, so non-existence can't be
-confirmed) reads as "lookup inconclusive" or "lookup failed" instead.
+`domain` is the name looked up and `input` the name as given. Match on
+`code`: the text of `error` isn't part of the stability guarantee below.
+
+| `code` | Exit code | Meaning |
+|---|---|---|
+| `not_found` | `1` | Every source that answered says the name is not registered |
+| `invalid_input` | `2` | Not a name plat can look up (including reserved IPs, ASNs and TLDs), or a `--diff` snapshot that cannot be used |
+| `restricted` | `3` | The registry reports the name as reserved, so it is neither registered nor free |
+| `no_source` | `3` | There was no server to ask: none is listed, `--source` excluded it, or it has no service for the name |
+| `lookup_failed` | `3` | Anything else, such as a timeout or an unreadable answer. The name may or may not be registered |
+
+A later version may add a code; treat an unknown one as `lookup_failed`.
 
 Errors about the invocation itself rather than any one name — an unknown
 flag, `--concurrency 0`, an empty `--file` — have no `domain` to report.
