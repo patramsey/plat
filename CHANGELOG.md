@@ -6,6 +6,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Looking up several Brazilian names at once no longer loses their RDAP data.
+  registro.br's server breaks an HTTP/2 connection that carries more than one
+  request, so a request that fails over HTTP/2 is retried once over HTTP/1.1.
+  A library caller's own `http.Client` is not affected.
+
 ## [0.18.0] - 2026-12-26
 
 Says when a record was built without some of its sources, and fixes lookups

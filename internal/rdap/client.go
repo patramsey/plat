@@ -11,11 +11,13 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -146,24 +148,48 @@ func (c *Client) do(ctx context.Context, reqURL string) (*rawResponse, error) {
 	if viaFallback {
 		hc = fallback.clientFor(hc)
 	}
-	resp, err := hc.Do(req)
+	res, viaHTTP2, err := c.send(hc, req)
 	if err != nil && c.HTTP == nil && !viaFallback && isTLSHandshakeFailure(err) {
-		resp, err = fallback.clientFor(hc).Do(req.Clone(ctx))
+		hc = fallback.clientFor(hc)
+		res, viaHTTP2, err = c.send(hc, req)
 		if err == nil {
 			fallback.remember(req.URL.Host)
 		}
 	}
+	// rdap.registro.br breaks an HTTP/2 connection that carries several
+	// requests at once, failing all of them. HTTP/1.1 gives each request a
+	// connection of its own, so one retry over it works. As above, only for
+	// plat's own client.
+	if err != nil && c.HTTP == nil && viaHTTP2 && ctx.Err() == nil {
+		res, _, err = c.send(fallback.http1ClientFor(hc), req)
+	}
+	return res, err
+}
+
+// send makes one attempt at req with hc and reads the answer. viaHTTP2 says
+// whether the last connection it used, after any redirects, spoke HTTP/2.
+func (c *Client) send(hc *http.Client, req *http.Request) (res *rawResponse, viaHTTP2 bool, err error) {
+	// The transport may still be dialling for this request after it has
+	// returned, so the hooks can run at any time.
+	var h2 atomic.Bool
+	ctx := httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{
+		GetConn: func(string) { h2.Store(false) },
+		GotConn: func(info httptrace.GotConnInfo) {
+			tc, ok := info.Conn.(*tls.Conn)
+			h2.Store(ok && tc.ConnectionState().NegotiatedProtocol == "h2")
+		},
+	})
+	resp, err := hc.Do(req.Clone(ctx))
 	if err != nil {
-		return nil, fmt.Errorf("rdap: requesting %s: %w", reqURL, err)
+		return nil, h2.Load(), fmt.Errorf("rdap: requesting %s: %w", req.URL, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, c.maxBody()))
 	if err != nil {
-		return nil, fmt.Errorf("rdap: reading response body from %s: %w", reqURL, err)
+		return nil, h2.Load(), fmt.Errorf("rdap: reading response body from %s: %w", req.URL, err)
 	}
-
-	return &rawResponse{StatusCode: resp.StatusCode, Header: resp.Header, Body: body}, nil
+	return &rawResponse{StatusCode: resp.StatusCode, Header: resp.Header, Body: body}, h2.Load(), nil
 }
 
 // maxRetryAfterSecs caps a numeric Retry-After. Any wait this long is
@@ -433,6 +459,25 @@ func legacyTLSClient(base *http.Client) *http.Client {
 	return &http.Client{Transport: clone, Timeout: base.Timeout, CheckRedirect: base.CheckRedirect, Jar: base.Jar}
 }
 
+// http1Client returns base limited to HTTP/1.1, keeping everything else
+// about its transport, its dialer included.
+func http1Client(base *http.Client) *http.Client {
+	t, ok := base.Transport.(*http.Transport)
+	if !ok || t == nil {
+		t = http.DefaultTransport.(*http.Transport)
+	}
+	clone := t.Clone()
+	clone.Protocols = new(http.Protocols)
+	clone.Protocols.SetHTTP1(true)
+	clone.ForceAttemptHTTP2 = false
+	clone.TLSNextProto = nil
+	if clone.TLSClientConfig != nil {
+		// A transport that has been used lists "h2" here.
+		clone.TLSClientConfig.NextProtos = nil
+	}
+	return &http.Client{Transport: clone, Timeout: base.Timeout, CheckRedirect: base.CheckRedirect, Jar: base.Jar}
+}
+
 // tlsFallback is the shared RSA key-exchange fallback: one client, built
 // once from the default client, and a record of the hosts that needed
 // it. Twelve RDAP servers do (rdap.nic.cat, .eus, .scot, .bayern, ...),
@@ -447,6 +492,9 @@ type fallbackState struct {
 	base   *http.Client
 	client *http.Client
 	hosts  sync.Map // "host:port" -> struct{}, hosts that needed the fallback
+
+	// The client for a retry over HTTP/1.1, and what it was built from.
+	http1Base, http1 *http.Client
 }
 
 // clientFor returns the shared fallback client derived from base,
@@ -459,6 +507,16 @@ func (f *fallbackState) clientFor(base *http.Client) *http.Client {
 		f.base, f.client = base, legacyTLSClient(base)
 	}
 	return f.client
+}
+
+// http1ClientFor is clientFor for a retry over HTTP/1.1.
+func (f *fallbackState) http1ClientFor(base *http.Client) *http.Client {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.http1 == nil || f.http1Base != base {
+		f.http1Base, f.http1 = base, http1Client(base)
+	}
+	return f.http1
 }
 
 func (f *fallbackState) needs(host string) bool {
