@@ -1,0 +1,14 @@
+% Joint Whois - whois.lacnic.net
+%  This server accepts single ASN, IPv4 or IPv6 queries
+
+% LACNIC resource: whois.lacnic.net
+
+
+%  2026-12-27 03:02:49 (Z Z)
+
+% Unallocated and unassigned in LACNIC block: 2001:124E:2000::
+
+% whois.lacnic.net accepts only direct match queries.
+% Types of queries are: POCs, ownerid, CIDR blocks, IP
+% and AS numbers.
+
