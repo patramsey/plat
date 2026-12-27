@@ -44,7 +44,7 @@ jobs:
       # posted and three PRs merged without the patch gate, unnoticed.
       # A red job during an outage is the price; re-run it once Codecov
       # recovers.
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           files: coverage.out
           fail_ci_if_error: true
