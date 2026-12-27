@@ -178,6 +178,7 @@ var notFoundMarkers = []string{
 	"no se encuentra registrado",                   // .ar
 	"no found",                                     // .tw
 	"no information was found matching that query", // ZACR (.africa)
+	"unallocated and unassigned in lacnic block",   // LACNIC, for an address or ASN nobody holds
 }
 
 // restrictedMarkers identify an answer that the name is reserved,

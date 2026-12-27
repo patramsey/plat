@@ -6,6 +6,15 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** an address or AS number that LACNIC's WHOIS says is unallocated
+  is reported as not found (exit 1) when RDAP has no record of it either. It
+  was a failed lookup (exit 3).
+
+### Fixed
+- LACNIC's WHOIS answer for unallocated space, such as `2001:124e:2000::`,
+  counts as "not found", not as a failed source with an unrecognised answer.
+
 ## [0.19.0] - 2026-12-26
 
 Corrects IP and ASN records, most of all Japanese and Korean ones. Two kinds

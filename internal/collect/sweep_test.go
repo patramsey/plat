@@ -68,3 +68,31 @@ func TestFromRDAP_NotAcceptableIsUnavailable(t *testing.T) {
 		t.Errorf("Meta = %+v, want unavailable", sr.Meta)
 	}
 }
+
+// LACNIC says only in a comment that nobody holds an address or AS number.
+// The answer has no fields, so it counted as unreadable, and a lookup whose
+// RDAP answer was 404 failed instead of reporting not found.
+func TestLACNICUnallocatedIsNotFound(t *testing.T) {
+	raw, err := os.ReadFile("../../testdata/whois/lacnic-2001_124e_2000-notfound-recorded.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(raw)
+	ipFields, asnFields := parse.ParseIP(text), parse.ParseASN(text)
+	hop := whois.Hop{Server: "whois.lacnic.net", Raw: text, Fields: parse.Parse(text, ""), IPFields: &ipFields, ASNFields: &asnFields}
+	result := &whois.Result{Hops: []whois.Hop{{}, hop}}
+
+	ip, asn := fromIPWHOIS(result), fromASNWHOIS(result)
+	if len(ip) != 1 || len(asn) != 1 {
+		t.Fatalf("got %d IP and %d ASN records, want one each", len(ip), len(asn))
+	}
+	for name, meta := range map[string]model.SourceResult{"IP": ip[0].Meta, "ASN": asn[0].Meta} {
+		if !meta.NotFound || meta.OK || meta.Err != "" {
+			t.Errorf("%s: Meta = %+v, want not found", name, meta)
+		}
+		rdap404 := model.SourceResult{Source: model.SourceRegistryRDAP, NotFound: true}
+		if got := model.Classify([]model.SourceResult{rdap404, meta}); got != model.OutcomeNotFound {
+			t.Errorf("%s: with a 404 from RDAP, Classify = %v, want not found", name, got)
+		}
+	}
+}
