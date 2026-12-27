@@ -6,6 +6,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-27
+
+Recognizes LACNIC's answer for addresses and AS numbers that nobody holds.
+Some of those lookups now exit 1 where they exited 3.
+
 ### Changed
 - **Breaking:** an address or AS number that LACNIC's WHOIS says is unallocated
   is reported as not found (exit 1) when RDAP has no record of it either. It
@@ -1053,7 +1058,8 @@ Initial public release.
   Homebrew tap.
 - Man pages and shell completions generated at build time.
 
-[Unreleased]: https://github.com/patramsey/plat/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/patramsey/plat/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/patramsey/plat/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/patramsey/plat/compare/v0.18.3...v0.19.0
 [0.18.3]: https://github.com/patramsey/plat/compare/v0.18.2...v0.18.3
 [0.18.2]: https://github.com/patramsey/plat/compare/v0.18.1...v0.18.2
