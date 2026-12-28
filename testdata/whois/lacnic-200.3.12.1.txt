@@ -1,4 +1,3 @@
-% IP Client: 75.166.204.25
  
 % Joint Whois - whois.lacnic.net
 %  This server accepts single ASN, IPv4 or IPv6 queries
