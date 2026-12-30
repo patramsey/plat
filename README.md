@@ -417,6 +417,11 @@ prints `is not registered (checked: registry-rdap)` in the same calm color
 as a locked status or a successful DNSSEC check, not the red used for exit
 `3`.
 
+Exit `0` does not always mean somebody holds an IP address or ASN. For much
+of the space it has not handed out, LACNIC's RDAP returns a record of its own,
+so plat exits `0` and names LACNIC as the organization. Its `type` is
+`UNALLOCATED`; check for that as well as exit `1`.
+
 Exit `3`'s message distinguishes two different failure shapes:
 
 - a total connectivity failure: `lookup failed — no sources could be
@@ -470,6 +475,10 @@ only useful if kept around. Every field on the result types is a
 `Field[T]` carrying both the merged value and which sources supplied it,
 same as the CLI's output; a source failing is normal, not an error, as
 long as at least one source returns data.
+
+For an IP address or ASN, a nil error does not always mean somebody holds it:
+check `res.IP.Type.Value` or `res.ASN.Type.Value` for `UNALLOCATED` (see
+[Exit Codes](#exit-codes)).
 
 If you pass your own `Options.HTTPClient` (for a proxy or tracing), it
 keeps its own TLS policy and so misses the fallback plat uses for the
