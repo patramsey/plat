@@ -33,6 +33,9 @@ Records go to stdout, one JSON object per line, in input order.
   `.nameservers.value[]`, `.org.name.value`. An absent key means no source
   gave one, which is not the same as "no": without `dnssec`, say it is
   unknown.
+- `.type.value` of `UNALLOCATED` on an IP or ASN record means nobody holds it.
+  LACNIC returns such a record for much of its unused space, naming itself as
+  the organization. Report it as unallocated, not as held by LACNIC.
 - `conflicts[]` lists fields the sources disagree on. Mention those without
   `"minor": true`; the rest are routine differences.
 
